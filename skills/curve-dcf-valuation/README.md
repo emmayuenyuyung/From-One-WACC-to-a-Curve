@@ -6,6 +6,21 @@ constraints, shifted to a corporate curve by `pi = WACC - z10`, and used to disc
 projected FCFF. You get `V_F` (one WACC), `V_T` (curve plus WACC tail) and `V_C`
 (curve with its own terminal forward), plus a reverse DCF and a check report.
 
+## Team Skill layout
+
+This is a Swarm Skill: four roles run as a gated pipeline.
+
+| Role | Responsibility |
+|---|---|
+| `data-steward` | fetch inputs, enforce the data contract, disclose substitutions |
+| `curve-fitter` | fit the QP, report residuals and feasibility |
+| `valuation-analyst` | WACC, π, the value ladder and the reverse DCF |
+| `verifier` | recompute value independently and sign off the checks |
+
+The topology and gates are in `workflow.md`, budgets and failure behaviour in `bind.md`,
+and the startup dependency check in `dependencies.yaml`. A single agent can run the same
+four stages in order; the report then says `mode: single-agent (degraded)`.
+
 ## Quick start
 
 ```bash

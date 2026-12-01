@@ -1,12 +1,33 @@
 ---
 name: curve-dcf-valuation
 description: |
-  Fit a shape-constrained discount curve to 11 Treasury anchors and value a
-  company's FCFF on it, producing V_F/V_T/V_C, a reverse DCF and a check report.
-  Use when a DCF needs a term structure instead of one WACC, or when an existing
-  curve fit must be audited. Not for banks, insurers, REITs, non-USD filers, or
-  portfolio allocation.
-version: "1.0"
+  Fit a shape-constrained discount curve to 11 Treasury anchors and value FCFF on it,
+  producing V_F/V_T/V_C, a reverse DCF and a check report.
+  Use when a DCF needs a term structure instead of one WACC, or when a curve fit must be audited.
+  Not for banks, insurers, REITs, non-USD filers, or portfolio allocation.
+version: "1.1"
+kind: swarm-skill
+roles:
+  - id: data-steward
+    kind: ai_agent
+    purpose: Fetch FRED and company inputs, enforce the data contract and disclose substitutions.
+    skills: []
+    tools: [python]
+  - id: curve-fitter
+    kind: ai_agent
+    purpose: Fit the 11-anchor QP and report residuals, feasibility and solver status.
+    skills: []
+    tools: [python]
+  - id: valuation-analyst
+    kind: ai_agent
+    purpose: Build WACC, pi and the V_F/V_T/V_C ladder, then solve the reverse DCF.
+    skills: []
+    tools: [python]
+  - id: verifier
+    kind: ai_agent
+    purpose: Recompute value by an independent route and sign off the check report.
+    skills: []
+    tools: [python]
 ---
 
 # Curve-consistent DCF valuation
@@ -28,6 +49,17 @@ the market price, and a machine-readable check report.
 - Non-USD filers, or companies without annual statements for the selected fiscal year.
 - Portfolio allocation or position sizing. This is a single-name valuation only.
 - If the user wants a quick multiple-based price, this is the wrong tool.
+
+## Roles
+
+| id | Purpose | When dispatched | Input | Role file |
+|---|---|---|---|---|
+| `data-steward` | fetch inputs and enforce the data contract | every run, first | tickers, date, config | [roles/data-steward.md](roles/data-steward.md) |
+| `curve-fitter` | fit the QP and report feasibility | after the data gate passes | anchor yields, config | [roles/curve-fitter.md](roles/curve-fitter.md) |
+| `valuation-analyst` | WACC, π, ladder, reverse DCF | after the fit gate passes | curve report, company inputs | [roles/valuation-analyst.md](roles/valuation-analyst.md) |
+| `verifier` | independent recomputation and check sign-off | after the level gate passes | run folder, inputs | [roles/verifier.md](roles/verifier.md) |
+
+Gates and failure behaviour are in [workflow.md](workflow.md) and [bind.md](bind.md).
 
 ## Inputs
 
@@ -53,6 +85,10 @@ fetched at run time and cached under `data/csv/`.
 
 ## Workflow
 
+0. **Pre-flight: check dependencies.** Read [dependencies.yaml](dependencies.yaml); confirm
+   Python and the packages in `requirements.txt`. Report anything missing and let the user
+   decide whether to continue. If subagents are unavailable, run the same four stages as a
+   single agent and label the report `mode: single-agent (degraded)`.
 1. **Confirm the inputs.** Echo back ticker(s), date and output folder. If the fiscal
    year is not December, confirm the override before running (see `configs/basic.yaml`).
 2. **Ask about optional extras.** Before running, ask the user:
@@ -116,6 +152,10 @@ Exit code is 0 only when every hard check passes.
 |---|---|
 | `run.py` | entry point |
 | `checks.py` | hard checks and report |
+| `workflow.md` | pipeline topology and gate definitions |
+| `bind.md` | budgets, behaviour rules and failure handling |
+| `dependencies.yaml` | startup dependency check |
+| `roles/` | one file per role, with inline persona |
 | `pipeline.py` | curve, WACC, FCFF, ladder |
 | `reverse.py` | reverse DCF |
 | `curveqp/` | observation system and QP solver |

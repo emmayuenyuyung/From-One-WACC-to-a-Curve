@@ -1,0 +1,11 @@
+# Startup dependency check. Read by the Leader in workflow step 1.
+
+skills: []
+
+tools:
+  - name: python
+    required: true
+    purpose: runs the curve fit, valuation and check scripts; version 3.10 or newer
+  - name: pip
+    required: true
+    purpose: installs numpy, pandas, scipy, PyYAML and yfinance from requirements.txt
