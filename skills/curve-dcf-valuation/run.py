@@ -222,7 +222,8 @@ def main() -> int:
     }
     (out / "run.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
-    print(f"wrote {out}")
+    import os
+    print(f"wrote {os.path.relpath(out, Path.cwd())}")
     for r in rows:
         print(f"  {r['ticker']:>5}  V_C ${r['V_curve']:.2f}  V_F ${r['V_flat']:.2f}  "
               f"pi {r['pi']*100:.3f}%  y_eff {r['y_eff']*100:.3f}%")

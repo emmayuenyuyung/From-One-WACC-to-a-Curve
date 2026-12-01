@@ -3,3 +3,7 @@ __pycache__/
 skills/curve-dcf-valuation/data/
 outputs/_test*/
 .DS_Store
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc

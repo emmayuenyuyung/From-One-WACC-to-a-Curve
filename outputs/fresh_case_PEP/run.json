@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-01T15:17:44.116885+00:00",
+  "generated_utc": "2026-12-01T15:47:18.242957+00:00",
   "valuation_date": "2026-06-30",
   "tickers": [
     "PEP"
@@ -7,7 +7,7 @@
   "offline": false,
   "sensitivity": true,
   "bootstrap_draws": 0,
-  "runtime_s": 5.13,
+  "runtime_s": 6.15,
   "python": "3.12.7",
   "numpy": "1.26.4",
   "pandas": "2.2.2",
