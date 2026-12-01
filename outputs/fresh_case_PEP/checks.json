@@ -1,0 +1,51 @@
+{
+  "pass": true,
+  "failed": [],
+  "tolerance": {
+    "max_residual_bp": 10.0,
+    "identity": 1e-09,
+    "slack": 1e-09
+  },
+  "checks": {
+    "solver_converged": {
+      "pass": true,
+      "detail": "iterations=24 kkt=3.04e-12"
+    },
+    "repricing_residual": {
+      "pass": true,
+      "detail": "worst=4.91 bp (limit 10)"
+    },
+    "curve_monotone": {
+      "pass": true,
+      "detail": "min slack=2.51e-04"
+    },
+    "curve_convex": {
+      "pass": true,
+      "detail": "min slack=-2.22e-16"
+    },
+    "companies_computed": {
+      "pass": true,
+      "detail": "1 computed"
+    },
+    "PEP_pi_identity": {
+      "pass": true,
+      "detail": "|err|=0.00e+00"
+    },
+    "PEP_value_positive": {
+      "pass": true,
+      "detail": "V_C=157.24"
+    },
+    "PEP_y_eff_range": {
+      "pass": true,
+      "detail": "y_eff=6.1532% g=2.50%"
+    },
+    "PEP_growth_below_f30": {
+      "pass": true,
+      "detail": "g*=2.01% f30=5.77%"
+    }
+  },
+  "worst_residual_bp": 4.906180209052202,
+  "companies": [
+    "PEP"
+  ]
+}

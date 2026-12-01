@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+skills/curve-dcf-valuation/data/
+outputs/_test*/
+.DS_Store

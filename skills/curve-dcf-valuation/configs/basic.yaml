@@ -1,0 +1,138 @@
+# ---------------------------------------------------------------------------
+# Pinned decisions. Every number here is a researcher degree of freedom and is
+# recorded in the report. Do not change without changing the report too.
+# ---------------------------------------------------------------------------
+project:
+  valuation_date: "2026-06-30"   # last trading day on or before 30 June 2026
+  note: "Stage A = closed-form fixture (no downloads). Stage B = one real name."
+
+universe:
+  build: CL                       # Colgate-Palmolive, Dec FYE, clean bridge
+  fallbacks: [KO, KMB]
+  fixed_six: [CL, KO, KMB, MDLZ, HSY, CHD]   # fixed now so it cannot drift
+
+# Fiscal years are explicit. PG uses June FY2025 because its FY2026 10-K was
+# filed after the valuation cutoff and must not be used.
+fiscal_year_overrides:
+  PG: 2025
+
+missing_data_policy:
+  minorities: zero_with_log
+  current_debt: zero_with_log
+  current_assets: fail
+  current_liabilities: fail
+
+grid:
+  M: 360                # monthly discount factors, months 1..360
+  d_min: 0.05
+  D0: 1.0               # d_0 := 1, used only by the forward formula
+
+# ---- anchors --------------------------------------------------------------
+# FRED constant-maturity series: 11 points instead of 4. The extra rows are what
+# pin the mid-curve, so the fit stops depending on the solver tolerance.
+# 1m/3m/6m are bond-equivalent YIELDS on bills (no coupon) and enter as 'zero'
+# rows; 1y and beyond are par yields, priced through the semi-annual identity.
+data_source: fred         # fred | yahoo
+anchors:
+  - {tenor: 0.0833333, kind: zero, series: DGS1MO, label: "1m"}
+  - {tenor: 0.25,      kind: zero, series: DGS3MO, label: "3m"}
+  - {tenor: 0.5,       kind: zero, series: DGS6MO, label: "6m"}
+  - {tenor: 1.0,       kind: par,  series: DGS1,   label: "1y"}
+  - {tenor: 2.0,       kind: par,  series: DGS2,   label: "2y"}
+  - {tenor: 3.0,       kind: par,  series: DGS3,   label: "3y"}
+  - {tenor: 5.0,       kind: par,  series: DGS5,   label: "5y"}
+  - {tenor: 7.0,       kind: par,  series: DGS7,   label: "7y"}
+  - {tenor: 10.0,      kind: par,  series: DGS10,  label: "10y"}
+  - {tenor: 20.0,      kind: par,  series: DGS20,  label: "20y"}
+  - {tenor: 30.0,      kind: par,  series: DGS30,  label: "30y"}
+
+# kept only as an intersection check against the Yahoo quotes
+anchors_yahoo:
+  - {tenor: 0.25, kind: bill, ticker: "^IRX", label: "13w"}
+  - {tenor: 5.0,  kind: par,  ticker: "^FVX", label: "5y"}
+  - {tenor: 10.0, kind: par,  ticker: "^TNX", label: "10y"}
+  - {tenor: 30.0, kind: par,  ticker: "^TYX", label: "30y"}
+
+bill:
+  days: 91
+  trading_days_per_year: 360
+  calendar_days_per_year: 365
+  place_at_month: 3             # used only when data_source = yahoo
+
+qp:
+  # The prior is a THIRD difference. A second-difference penalty on d leaves a
+  # direction along which the objective is flat to 1e-11, so two correct solvers
+  # disagree on the curve by up to 40bp and on the value by $6. A third
+  # difference penalises the change in curvature -- that direction -- and the
+  # same comparison collapses to $0.02.
+  prior_order: 3
+  lambda: 1.0
+  lambda_path: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0]
+  omega: null                   # null = 1 for every anchor
+  convexity: true               # a PRIOR, not an arbitrage condition
+  ridge: 1.0e-12
+  tol: 1.0e-10   # 1e-12 can stall on some anchor sets; 1e-10 reproduces the base to <$0.001
+  tol_band: [1.0e-8, 1.0e-12]   # report both; the spread is the error bar
+
+fixture:
+  anchor_yield: 0.04            # all four at 4.00% par
+  N: 5
+  fcf: 10.0
+  g: 0.01
+  pi: 0.00918434                # ln(1.05/1.0404)
+
+dcf:
+  N: 10
+  g: 0.025
+  g_grid: [0.020, 0.025, 0.030]
+  tax: 0.21
+  growth_clamp: [0.0, 0.12]
+  growth_fade_years: 5
+  ratios_from: 3
+  # d(NWC) = intensity * (revenue change) -- the standard rule. Holding a fixed
+  # % of TOTAL revenue instead lets the NWC balance grow without bound.
+  dwc_mode: level              # level | level_latest | incremental | zero
+
+capm:
+  beta_window_years: 5
+  beta_frequency: "1mo"
+  beta_benchmark: "SPY"
+  erp: 0.045                    # Damodaran implied, 2026 vintage (hard-coded)
+  erp_vintage: "2026-01"
+  erp_band: 0.005
+  beta_band: 0.10
+  rf_anchor: "10y_zero"
+
+credit:
+  table:
+    - {min_cov: 12.5,  rating: "AAA", spread: 0.0070}
+    - {min_cov: 8.5,   rating: "AA",  spread: 0.0085}
+    - {min_cov: 6.5,   rating: "A+",  spread: 0.0095}
+    - {min_cov: 5.5,   rating: "A",   spread: 0.0105}
+    - {min_cov: 4.25,  rating: "A-",  spread: 0.0115}
+    - {min_cov: 3.0,   rating: "BBB", spread: 0.0155}
+    - {min_cov: 0.0,   rating: "BB",  spread: 0.0300}
+
+deferred_null:                   # Section 6 remains out of scope
+  alloc_cap: null
+  cov_window_years: null
+  coverage_multipliers: null
+  gamma_budget: null
+
+reverse:
+  growth_bounds: [-0.05, 0.10]
+  flat_rate_upper: 0.50
+  bracket_epsilon: 0.0001
+
+robust:
+  history_years: 2
+  yield_perturbation: 0.0001       # 1 bp, decimal
+  gamma_grid: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  credit_spread_band: 0.0025      # declared level-input uncertainty, not estimated
+  dual_epsilon: 0.05
+  lp_tolerance: 1.0e-7
+
+reporting:
+  figure_dpi: 200
+  notebook_timeout_seconds: 600
+  expected_figures: 19

@@ -1,43 +1,88 @@
 # From One WACC to a Discount Curve
 
-A 17-slide project presentation for **IEDA 4000H**: replacing a single WACC with a
-shape-constrained discount curve, fitting it to 11 FRED Treasury anchors, and
-valuing cash flows on the resulting curve.
+A reusable procedure that values a company on a **shape-constrained discount curve** instead
+of a single WACC, plus the presentation and results from the IEDA 4000H project.
 
-**Live deck:** https://emmayuenyuyung.github.io/From-One-WACC-to-a-Curve/
-
-**PDF:** [From_One_WACC_to_a_Discount_Curve.pdf](From_One_WACC_to_a_Discount_Curve.pdf)
+Built with the openJiuwen / JiuwenSwarm agent framework:
+**https://github.com/openJiuwen-ai/jiuwenswarm**
 
 ## What is here
 
-| Path | Contents |
+| Path | What it is |
 |---|---|
-| `index.html` | The slide deck (single file; fixed 1920×1080 stage, keyboard/overview navigation) |
-| `assets/katex/` | Vendored KaTeX for offline math rendering |
-| `assets/figures/` | Result figures used on the QP, level-shift and results slides |
-| `assets/cover_title_final.png` | Cover banner |
-| `From_One_WACC_to_a_Discount_Curve.pdf` | Printable version, one page per slide |
+| [`skills/curve-dcf-valuation/`](skills/curve-dcf-valuation/) | The reusable Skill: one command on a ticker returns valuations, a reverse DCF and a check report |
+| [`deck/`](deck/) | The 17-slide presentation, its PDF, and the build scripts |
+| [`outputs/fresh_case_PEP/`](outputs/fresh_case_PEP/) | Evidence: a company never used in development, run through the packaged skill |
 
-## Viewing
+## Quick start
 
-Open `index.html`, or the live site. Keys: `←` / `→` to move, `O` for the slide
-overview, `?slide=N` to jump to page N.
+```bash
+cd skills/curve-dcf-valuation
+pip install -r requirements.txt
+python run.py --ticker PEP --date 2026-06-30 --out outputs/pep
+```
 
-## Scope of the deck
+The first run fetches and caches FRED and Yahoo data (about 20 s); later runs take about 4 s.
+The command prints the value ladder and the check status, and writes four files into the
+output folder. Exit code is 0 only when every check passes.
 
-- Baseline DCF, the QP curve fit, the corporate level shift, and the
-  \(V_F \rightarrow V_T \rightarrow V_C\) value ladder are presented as completed.
-- Sensitivity analysis and robustness are presented as a design stage, with
-  candidate methods and no selected result.
-- Portfolio allocation is out of scope.
-- This is a project presentation, not an investment recommendation.
+Optional extras, off by default (the Skill instructs the agent to ask first):
 
-## Figures and numbers
+```bash
+python run.py --ticker PEP --date 2026-06-30 --out outputs/pep --sensitivity    # ~3 s
+python run.py --ticker PEP --date 2026-06-30 --out outputs/pep --bootstrap 200  # ~2 min
+```
 
-All quoted values come from one authoritative run of the accompanying `Project (New)`
-pipeline (11 FRED anchors, six companies: CL, KO, KMB, MDLZ, HSY, CHD). CL is the
-worked example.
+## The method in four lines
 
-## Author
+1. Fit 360 monthly discount factors to 11 Treasury anchors under monotonicity, convexity and
+   a curvature penalty (a strictly convex QP).
+2. Shift the curve by `pi = WACC - z10`, so the corporate curve meets WACC at ten years.
+3. Discount one FCFF forecast three ways: `V_F` (one WACC), `V_T` (curve + WACC tail),
+   `V_C` (curve with its own terminal forward).
+4. Invert the model against the market price to get implied growth and implied flat rate.
 
-Yuen Yu Yung — IEDA 4000H, HKUST, Fall 2026.
+Full formulas: [`skills/curve-dcf-valuation/references/method.md`](skills/curve-dcf-valuation/references/method.md).
+
+## Fresh-case evidence
+
+`outputs/fresh_case_PEP/` was produced by the packaged skill on a company that was not part
+of the six-name study, on 2026-12-01:
+
+| Item | Value |
+|---|---|
+| Ticker | PEP (first use: no cached data, no CIK entry, no code change) |
+| Valuation date | 2026-06-30 |
+| `V_C` / `V_F` | $157.24 / $177.59 |
+| `pi`, `z10` | 1.205%, 4.428% |
+| `y_eff` | 6.153% |
+| Checks | PASS (0 failed), worst anchor residual 4.91 bp |
+| Runtime | 4.18 s cached, 23 s first run with download |
+
+`run.json` records the date, tickers, library versions and runtime; `checks.json` records
+each check with its measured value and tolerance.
+
+## Scope and limitations
+
+- US-listed, non-financial, USD, annual statements. Banks, insurers and REITs are out of scope.
+- Single-name valuation. No portfolio allocation.
+- The curve is fitted to 11 points; between anchors it is a prior, not data.
+- Terminal growth `g` is a user convention, not an estimate.
+- Values depend on the retrieval date, because prices and statements are fetched live.
+- Sensitivity and bootstrap outputs are deterministic re-calibrations, not confidence
+  intervals for the model choice.
+
+## Presentation
+
+- Deck: <https://emmayuenyuyung.github.io/From-One-WACC-to-a-Curve/deck/>
+- PDF: [deck/From_One_WACC_to_a_Discount_Curve.pdf](deck/From_One_WACC_to_a_Discount_Curve.pdf)
+
+## Data and attribution
+
+FRED constant-maturity series are public. Yahoo Finance data is used under its terms and is
+cached locally, not redistributed. Damodaran provides the ERP and credit-spread inputs.
+The method, code and errors are the author's.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
