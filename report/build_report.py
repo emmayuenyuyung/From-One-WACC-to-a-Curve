@@ -193,10 +193,12 @@ implies.
 The deliverable is a command:
 
 \begin{verbatim}
-python run.py --ticker PEP --date 2026-06-30 --out outputs/pep
+cd skills/curve-dcf-valuation
+python run.py --ticker PEP --date 2026-06-30 --out ../../outputs/pep
 \end{verbatim}
 
-\noindent which writes valuations, curve diagnostics, a check report and a run manifest. The
+\noindent run from the repository root, which writes valuations, curve diagnostics, a check
+report and a run manifest into \texttt{outputs/pep}. The
 procedure is published as a public GitHub package with a link to the openJiuwen project;
 Section~\ref{sec:reuse} records that.
 
@@ -279,8 +281,9 @@ Ticker & Price & $V_F$ & $V_T$ & $V_C$ & Premium & $y_{\text{eff}}$ & TV share \
 \end{tabular}
 \end{table}
 
-For CL, moving from one WACC to the curve ($V_F\to V_T$) removes 8.3\%, and letting the tail
-use the curve's own forward ($V_T\to V_C$) removes a further 1.5\%. The terminal value is
+For CL, moving from one WACC to the curve ($V_F\to V_T$) removes 8.3\% of enterprise value, and
+letting the tail use the curve's own forward ($V_T\to V_C$) removes a further 1.5\% of it; on
+the per-share figures in Table~\ref{tab:ladder} the same two steps are 8.9\% and 1.6\%. The terminal value is
 69.0\% of enterprise value, so the discounting choice reaches most of the answer. The worst
 anchor repricing residual is @@WORST@@ bp, at the 1-year par bond; every anchor from three
 years out reprices to better than 0.004 bp.
@@ -320,13 +323,13 @@ the same 4.428\% for every name, so the whole cross-section of discount rates co
 $\pi$, which ranges from 0.39\% for HSY to 1.92\% for CHD.
 
 Table~\ref{tab:ladder} also shows how unevenly the model lands: HSY is @@HSY_PREM@@ above its
-price and KO @@KO_PREM@@ below, a spread far wider than the curve effect (@@CURVE_EFFECT@@
-from $V_F$ to $V_C$). That spread is not a curve result, because the curve shifts every name
-by roughly the same amount. The reverse DCF says where it comes from: the market price implies
-perpetual growth of @@KO_G@@\% for KO against @@CL_G@@\% for CL and @@HSY_G@@\% for HSY. A
-one-point change in that convention is worth about 30\% of value, roughly three times the whole
-curve refinement. The method disciplines the discount rate; it does not remove the assumption
-that dominates the answer.
+price and KO @@KO_PREM@@ below, a spread far wider than the curve effect (@@CURVE_EFFECT@@ of
+enterprise value from $V_F$ to $V_C$). That spread is not a curve result, because the curve
+shifts every name by roughly the same amount. The reverse DCF says where it comes from: the
+market price implies perpetual growth of @@KO_G@@\% for KO against @@CL_G@@\% for CL and
+@@HSY_G@@\% for HSY --- a spread of @@G_SPREAD@@ percentage points, which is far wider than
+the whole curve refinement. The method disciplines the discount rate; it does not remove the
+assumption that dominates the answer.
 
 \section{Robustness}
 
@@ -406,10 +409,12 @@ Three checks support the claim.
 \begin{enumerate}
 \item \textbf{Repricing.} The curve must reprice all eleven anchors. Worst residual @@WORST@@ bp;
 the failing case would be a curve that looks smooth but misses its inputs.
-\item \textbf{Identity.} $\pi=\mathrm{WACC}-z_{10}$ must hold to $10^{-9}$; this catches a level
-shift applied at the wrong maturity.
+\item \textbf{Identity.} $\pi=\mathrm{WACC}-z_{10}$ must hold to $10^{-9}$. The level is built
+from that identity rather than fitted, so this confirms the recorded level is the one the
+discount curve was shifted by; it cannot detect a calibration maturity that is economically wrong.
 \item \textbf{Independent value.} A separate NPV, written from the formulas rather than calling
-the valuation function, reproduces each enterprise value to a relative gap below $10^{-15}$.
+the valuation function, reproduces the PG enterprise value of the fresh-case run to a relative
+gap below $10^{-15}$.
 \end{enumerate}
 \end{samepage}
 
@@ -485,7 +490,7 @@ the README \cite{jiuwenswarm}:
 \url{https://github.com/openJiuwen-ai/jiuwenswarm}
 \end{center}
 
-\section{WorkSwarm use}
+\section{JiuwenSwarm use}
 
 The four roles were run as separate agents on PG (2026-06-30), each with its own context and
 its own report, and each gate had to pass before the next stage started.
@@ -557,7 +562,7 @@ openJiuwen, JiuwenSwarm, \url{https://github.com/openJiuwen-ai/jiuwenswarm}.
 \begin{verbatim}
 cd skills/curve-dcf-valuation
 pip install -r requirements.txt
-python run.py --ticker PEP --date 2026-06-30 --out outputs/pep --sensitivity
+python run.py --ticker PEP --date 2026-06-30 --out ../../outputs/pep --sensitivity
 \end{verbatim}
 
 {\footnotesize\raggedright \noindent Checks: @@CHECKS_TEXT@@.\par}
@@ -586,6 +591,7 @@ doc = (
     .replace("@@KO_G@@", f"{_g['KO'] * 100:.2f}")
     .replace("@@CL_G@@", f"{_g['CL'] * 100:.2f}")
     .replace("@@HSY_G@@", f"{_g['HSY'] * 100:.2f}")
+    .replace("@@G_SPREAD@@", f"{(_g['KO'] - _g['HSY']) * 100:.2f}")
     .replace("@@BOOT_ROWS@@", boot_rows)
     .replace("@@DRAWS@@", str(boot["draws"]))
     .replace("@@BOOT_OK@@", str(boot_refit["ok"]))

@@ -13,7 +13,7 @@ Built with the openJiuwen / JiuwenSwarm agent framework:
 | [`skills/curve-dcf-valuation/`](skills/curve-dcf-valuation/) | The reusable Team Skill (4 gated roles): one command on a ticker returns valuations, a reverse DCF and a check report |
 | [`deck/`](deck/) | The 17-slide presentation, its PDF, and the build scripts |
 | [`report/report.pdf`](report/report.pdf) | Written report: method, results, robustness, evaluation, reuse |
-| [`outputs/fresh_case_PEP/`](outputs/fresh_case_PEP/) | Evidence: a company never used in development, run through the packaged skill |
+| [`outputs/fresh_case_PEP/`](outputs/fresh_case_PEP/) and [`outputs/fresh_case_PG/`](outputs/fresh_case_PG/) | Evidence: two companies never used in development, run through the packaged skill from a clean copy |
 | [`COMMUNITY.md`](COMMUNITY.md) | Submission record: repository, tag, commit, ZIP, openJiuwen link |
 
 ## Quick start
