@@ -6,11 +6,16 @@ import json
 import subprocess
 from pathlib import Path
 
+import matplotlib
 import pandas as pd
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 REPO = HERE.parent
+FIGURES = HERE / "figures"
 
 val = pd.read_csv(DATA / "valuations.csv").set_index("ticker")
 rev = pd.read_csv(DATA / "reverse_dcf.csv").set_index("ticker")
@@ -68,8 +73,9 @@ for a in (5.0, 10.0, 15.0):
     anc_rows.append(f"{a:g} & {r['z_a'] * 100:.3f} & {r['pi'] * 100:.3f} & "
                     f"{money(r['V_curve'])} & {delta} \\\\")
 anc_rows = "\n".join(anc_rows)
-ast_5 = sens["anchor_case_stats"][3]
-ast_15 = sens["anchor_case_stats"][5]
+_stats = {row["anchor_years"]: row for row in sens["anchor_case_stats"]}
+ast_5 = _stats[5.0]
+ast_15 = _stats[15.0]
 
 boot_rows = []
 for t in TICKERS:
@@ -84,6 +90,60 @@ cl_ext = boot["extremes"]["CL"]
 boot_refit = boot["refit"]
 
 checks_text = ", ".join(f"\\texttt{{{k.replace('_', chr(92) + '_')}}}" for k in fresh_chk["checks"])
+
+curve = pd.read_csv(DATA / "discount_curve.csv")
+anch = pd.read_csv(DATA / "anchors.csv")
+_d_month = dict(zip(curve["month"].astype(int), curve["discount_factor"].astype(float)))
+
+
+def par_yield(tau: float) -> float:
+    """Par yield implied by the fitted discount factors at maturity tau."""
+    n = int(round(2 * tau))
+    pv = sum(_d_month[6 * k] for k in range(1, n + 1))
+    return 2.0 * (1.0 - _d_month[int(round(12 * tau))]) / pv
+
+
+_par = anch[anch["kind"] == "par"]
+_bill = anch[anch["kind"] != "par"]
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.4, 6.0),
+                               gridspec_kw={"height_ratios": [2.5, 1.0]})
+ax1.plot(curve["time_years"], curve["zero_rate"] * 100, color="#1f4e79", lw=1.8,
+         label="fitted zero curve")
+ax1.plot(_par["tenor"], [par_yield(t) * 100 for t in _par["tenor"]], "s", ms=5,
+         color="#c00000", label="fitted par yield at anchor tenors")
+ax1.plot(_par["tenor"], _par["value"] * 100, "o", ms=6, mfc="none", mew=1.4,
+         color="#c00000", label="observed par yield")
+ax1.plot(_bill["tenor"], _bill["value"] * 100, "o", ms=6, mfc="none", mew=1.4,
+         color="#2e7d32", label="observed bill yield")
+ax1.set_xlim(0, 30.5)
+ax1.set_xlabel("maturity (years)")
+ax1.set_ylabel("rate (\\%)")
+ax1.grid(alpha=0.3)
+ax1.legend(fontsize=8, loc="lower right")
+
+ax2.bar(anch["label"], anch["residual_default_bp"], width=0.6, color="#7f7f7f")
+ax2.axhline(10, color="#c00000", ls="--", lw=1, label="10 bp limit")
+ax2.axhline(-10, color="#c00000", ls="--", lw=1)
+ax2.set_ylabel("residual (bp)")
+ax2.grid(alpha=0.3, axis="y")
+ax2.legend(fontsize=8)
+fig.tight_layout()
+fig.savefig(FIGURES / "f29_curve_fit.png", dpi=200)
+plt.close(fig)
+
+wacc_rows = []
+for t in TICKERS:
+    r = val.loc[t]
+    z10 = float(r["wacc_cc"]) - float(r["pi_cc"])
+    wacc_rows.append(f"{t} & {r['wacc_cc'] * 100:.3f} & {r['wacc_annual'] * 100:.2f} & "
+                     f"{r['pi_cc'] * 100:.3f} & {z10 * 100:.3f} \\\\")
+wacc_rows = "\n".join(wacc_rows)
+
+_g = {t: ast.literal_eval(rev.loc[t, "implied_growth"])["root"] for t in TICKERS}
+_prem = {t: float(val.loc[t]["V_curve_per_share"]) / float(val.loc[t]["price"]) - 1
+         for t in TICKERS}
+curve_effect = pct(float(cl["total_ev_pct"]))
 
 TEMPLATE = r"""
 \documentclass[11pt,a4paper]{article}
@@ -125,10 +185,10 @@ on a company it was never developed on.
 \section{Task and user}
 
 The user is an analyst who has to defend a DCF where the terminal value dominates. The task
-is not to produce a different headline number; it is to make the discounting assumption
-explicit, auditable and reproducible. Three outputs are required: a fitted curve with
-diagnostics, a value ladder that shows where the value comes from, and a reverse DCF that
-states what the market price implies.
+is to make the discounting assumption explicit and reproducible, not to reach a different
+headline number. Three outputs are required: a fitted curve with diagnostics, a value ladder
+that shows where the value comes from, and a reverse DCF that states what the market price
+implies.
 
 The deliverable is a command:
 
@@ -145,14 +205,14 @@ Section~\ref{sec:reuse} records that.
 Eleven FRED constant-maturity series (1m, 3m, 6m, 1y, 2y, 3y, 5y, 7y, 10y, 20y, 30y) on one
 as-of date define the risk-free curve. Company inputs are annual statements for the
 registered fiscal year, the unadjusted close on the valuation date, diluted shares, and five
-years of monthly total returns for beta. Assumptions are a 4.5\% equity risk premium, a
-seven-band credit table and a 21\% tax rate. Six companies are used: CL, KO, KMB, MDLZ, HSY
-and CHD; CL is the worked example.
+years of monthly total returns for beta. Assumptions are a 4.5\% equity risk premium and a
+seven-band credit table \cite{damodaran_erp,damodaran_ratings}, and a 21\% tax rate. Six
+companies are used: CL, KO, KMB, MDLZ, HSY and CHD; CL is the worked example.
 
-The data gate is not decorative. It refuses to run when current assets or current liabilities
-are missing, and it checks currency, price basis and the CapEx sign; the fiscal year is pinned
-by an explicit override rather than by taking the most recent period. Statement rows are
-resolved through a normalised vendor label list, so a vendor rename becomes a declared
+The data gate checks a short list and refuses to run when it fails: currency, price basis, the
+CapEx sign, and whether current assets and current liabilities are present. The fiscal year is
+pinned by an explicit override rather than taken from the most recent period. Statement rows
+are resolved through a normalised vendor label list, so a vendor rename becomes a declared
 substitution instead of a crash. HSY and CHD include declared substitutions.
 
 \section{Method}
@@ -170,9 +230,19 @@ Eleven observations pin it: three bill rows and eight semi-annual par rows.
 d_m-d_{m+1}\ge 0,\;\; D_2\mathbf d\ge 0,\;\; d_{\min}\le d_m\le 1 .
 \end{equation}
 
-Monotonicity is no-arbitrage; convexity is a prior. The Hessian
+Monotonicity follows from no-arbitrage and convexity is imposed as a prior. The Hessian
 $Q=2(A^\top W A+\lambda D_3^\top D_3)+\varepsilon I$ is positive definite and the feasible set
-is a polyhedron, so the solution is the unique global minimiser.
+is a polyhedron, so the solution is the unique global minimiser. The QP is solved by a
+primal-dual interior-point method \cite{mehrotra}, which also returns the multipliers behind
+the constraint-activity report.
+
+The parametric alternatives are the obvious comparison. Nelson--Siegel \cite{nelson_siegel}
+summarises a curve in four parameters and Svensson \cite{svensson} in six; both are smooth by
+construction and easy to report, but neither can reprice eleven arbitrary anchors, and their
+factors have no direct economic reading. The specification here is non-parametric: 360 monthly
+discount factors, a third-difference smoothness prior and two shape constraints. It reprices
+the anchors to within 5 bp (Section~4). The cost of that flexibility is that between anchors the
+curve is a prior rather than data.
 
 \subsection{Corporate level}
 
@@ -199,6 +269,7 @@ that reproduces the market EV at the registered growth.
 \centering
 \small
 \caption{Value ladder on 30 June 2026. Premium is $V_C$ against the unadjusted close.}
+\label{tab:ladder}
 \begin{tabular}{lrrrrrrr}
 \toprule
 Ticker & Price & $V_F$ & $V_T$ & $V_C$ & Premium & $y_{\text{eff}}$ & TV share \\
@@ -208,20 +279,58 @@ Ticker & Price & $V_F$ & $V_T$ & $V_C$ & Premium & $y_{\text{eff}}$ & TV share \
 \end{tabular}
 \end{table}
 
-The ladder behaves as designed. For CL, moving from one WACC to the curve ($V_F\to V_T$)
-removes 8.3\%, and letting the tail use the curve's own forward ($V_T\to V_C$) removes a
-further 1.5\%. The terminal value is 69.0\% of enterprise value, which is why the curve
-matters at all. The worst anchor repricing residual is @@WORST@@ bp, a zero-rate equivalent
-at the 1-year point; the par price error is below 0.01 bp.
+For CL, moving from one WACC to the curve ($V_F\to V_T$) removes 8.3\%, and letting the tail
+use the curve's own forward ($V_T\to V_C$) removes a further 1.5\%. The terminal value is
+69.0\% of enterprise value, so the discounting choice reaches most of the answer. The worst
+anchor repricing residual is @@WORST@@ bp, at the 1-year par bond; every anchor from three
+years out reprices to better than 0.004 bp.
 
 The reverse DCF for CL uses a market EV of \$@@CL_EV@@ bn. Holding the curve and $\pi$ fixed,
 the price implies perpetual growth of @@GSTAR@@\% against the registered 2.50\%, or
-equivalently a flat rate of @@YSTAR@@\% against a 5.88\% annual-equivalent WACC. That is a
-market-implied diagnostic, not a recommendation.
+equivalently a flat rate of @@YSTAR@@\% against a 5.88\% annual-equivalent WACC. These are
+market-implied diagnostics: they describe the price, not a recommendation.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/f29_curve_fit.png}
+\caption{Fitted curve against the eleven anchors. The three bill anchors are zero-coupon and
+are compared with the fitted zero curve; the eight par anchors are compared with the par yield
+implied by the same discount factors, because a par yield is not a zero rate. Lower panel:
+price residual per 100 of par, in basis points.}
+\label{fig:curvefit}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Level and spread by company. $z_{10}$ is the fitted 10-year zero, $\pi$ the bottom-up
+spread, WACC$_{\text{cc}}$ continuous and WACC$_{\text{ann}}$ its annual equivalent.}
+\label{tab:level}
+\begin{tabular}{lrrrr}
+\toprule
+Ticker & WACC$_{\text{cc}}$ (\%) & WACC$_{\text{ann}}$ (\%) & $\pi$ (\%) & $z_{10}$ (\%) \\
+\midrule
+@@WACC_ROWS@@
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:level} separates the two ingredients of the level. The fitted 10-year zero is
+the same 4.428\% for every name, so the whole cross-section of discount rates comes from
+$\pi$, which ranges from 0.39\% for HSY to 1.92\% for CHD.
+
+Table~\ref{tab:ladder} also shows how unevenly the model lands: HSY is @@HSY_PREM@@ above its
+price and KO @@KO_PREM@@ below, a spread far wider than the curve effect (@@CURVE_EFFECT@@
+from $V_F$ to $V_C$). That spread is not a curve result, because the curve shifts every name
+by roughly the same amount. The reverse DCF says where it comes from: the market price implies
+perpetual growth of @@KO_G@@\% for KO against @@CL_G@@\% for CL and @@HSY_G@@\% for HSY. A
+one-point change in that convention is worth about 30\% of value, roughly three times the whole
+curve refinement. The method disciplines the discount rate; it does not remove the assumption
+that dominates the answer.
 
 \section{Robustness}
 
-Two dimensions were tested, everything else fixed. $\lambda\in\{0.1,1,10\}$ refits the QP
+Two dimensions are varied with everything else fixed. $\lambda\in\{0.1,1,10\}$ refits the QP
 and rebuilds WACC from the case curve; the $\pi$ anchor sets $\pi=\mathrm{WACC}-z_a$ so the
 corporate curve meets WACC at 5, 10 or 15 years.
 
@@ -251,9 +360,11 @@ Anchor & $z_a$ (\%) & $\pi$ (\%) & CL $V_C$ & $\Delta$ \\
 \end{tabular}
 \end{table}
 
-The ordering is the result: calibration maturity dominates, curve moves are second, and
-$\lambda$ is a solver knob. Mechanically the anchor effect is mostly a level effect: anchoring
-at 5y sets the 10-year corporate zero about 28 bp above WACC, and at 15y about 30 bp below.
+Calibration maturity dominates. Moving the anchor from 10 to 5 years changes CL by 8.1\%,
+while $\lambda$ over two orders of magnitude changes it by less than 0.6\%: $\lambda$ is a
+solver setting, not a modelling choice. The anchor effect is mostly a level effect, because
+anchoring at 5y sets the 10-year corporate zero about 28 bp above WACC and at 15y about 30 bp
+below.
 
 \begin{table}[h]
 \centering
@@ -287,9 +398,10 @@ extreme values for CL are \$@@CL_MIN@@ on @@CL_MIN_DATE@@ (10-year $+10$ bp) and
 lowers CL by 2.9\%, and the 5th percentile corresponds to roughly an 8 bp adverse move
 against a 4.9 bp daily standard deviation at the 10-year point.
 
+\begin{samepage}
 \section{Evaluation}
 
-The claim is checked three ways, and each check can fail.
+Three checks support the claim.
 
 \begin{enumerate}
 \item \textbf{Repricing.} The curve must reprice all eleven anchors. Worst residual @@WORST@@ bp;
@@ -299,6 +411,7 @@ shift applied at the wrong maturity.
 \item \textbf{Independent value.} A separate NPV, written from the formulas rather than calling
 the valuation function, reproduces each enterprise value to a relative gap below $10^{-15}$.
 \end{enumerate}
+\end{samepage}
 
 \begin{table}[h]
 \centering
@@ -312,6 +425,7 @@ Check & Pass condition \\
 \texttt{repricing\_residual} & worst anchor residual $\le 10$ bp \\
 \texttt{curve\_monotone} & $d_m-d_{m+1}\ge 0$ at every month \\
 \texttt{curve\_convex} & second difference $\ge 0$ at every interior month \\
+\texttt{companies\_computed} & at least one ticker produced a valuation row \\
 \texttt{pi\_identity} & $|\pi-(\mathrm{WACC}-z_{10})|\le 10^{-9}$ \\
 \texttt{value\_positive} & finite, positive per-share value \\
 \texttt{y\_eff\_range} & $g<y_{\text{eff}}<50\%$ \\
@@ -320,9 +434,9 @@ Check & Pass condition \\
 \end{tabular}
 \end{table}
 
-What the checks do not prove: that the inputs are correct, that FCFF is the right model for
-the business, or that the market price is wrong. They prove arithmetic and consistency, which
-is the part that can be automated.
+The checks do not establish that the inputs are correct, that FCFF is the right model for the
+business, or that the market price is wrong. They establish arithmetic and consistency, which
+is what can be automated.
 
 \section{Reusable contribution}
 \label{sec:reuse}
@@ -365,11 +479,30 @@ The run writes \texttt{valuations.csv}, \texttt{curve\_diagnostics.json},
 \texttt{checks.json}, \texttt{run.json} and the optional sensitivity files into a new folder;
 the console output is captured in \texttt{run.log}. The package is public at
 \url{https://github.com/emmayuenyuyung/From-One-WACC-to-a-Curve}, with the openJiuwen link in
-the README:
+the README \cite{jiuwenswarm}:
 
 \begin{center}
 \url{https://github.com/openJiuwen-ai/jiuwenswarm}
 \end{center}
+
+\section{WorkSwarm use}
+
+The four roles were run as separate agents on PG (2026-06-30), each with its own context and
+its own report, and each gate had to pass before the next stage started.
+
+The data steward fetched the eleven FRED series and the PG statements, and stopped the run
+when the installed \texttt{yfinance} release no longer published the statement labels the
+loader expected (\texttt{Total Revenue}, \texttt{Diluted Average Shares}). The curve fitter
+solved the QP and reported a worst residual of 4.91 bp, a KKT residual of $3\times10^{-12}$
+and 28 binding convexity rows. The valuation analyst produced the ladder and the reverse DCF.
+The verifier rebuilt the enterprise value from the formulas without calling the valuation
+function and reported a relative gap of zero.
+
+Keeping the roles apart produced two things a single script would not. The gate failure turned
+out to be a real defect rather than a network problem: the loader now resolves statement rows
+through a normalised label list, and the case was re-run from a clean copy with no cached data,
+where it passed all nine checks. And the independent recomputation is evidence the verifier
+could not have produced by running the same script a second time.
 
 \section{Limitations}
 
@@ -389,6 +522,34 @@ The AI agent drafted and debugged code, produced the figures and typeset this re
 author defined the task, chose the assumptions and acceptance criteria, reviewed every number
 and remains responsible for the claims. AI use is disclosed in the presentation appendix as
 well.
+
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{damodaran_erp}
+Damodaran, A. \emph{Equity Risk Premiums (ERP): Determinants, Estimation and Implications}.
+Annual update. Source of the 4.5\% implied premium.
+
+\bibitem{damodaran_ratings}
+Damodaran, A. \emph{Ratings, Spread and Interest Coverage Ratios}. Annual update. Source of
+the seven-band credit table.
+
+\bibitem{nelson_siegel}
+Nelson, C. R. and Siegel, A. F. (1987). Parsimonious modeling of yield curves.
+\emph{Journal of Business} 60(4), 473--489.
+
+\bibitem{svensson}
+Svensson, L. E. O. (1994). Estimating and interpreting forward interest rates: Sweden
+1992--1994. NBER Working Paper 4871.
+
+\bibitem{mehrotra}
+Mehrotra, S. (1992). On the implementation of a primal-dual interior point method.
+\emph{SIAM Journal on Optimization} 2(4), 575--601.
+
+\bibitem{jiuwenswarm}
+openJiuwen, JiuwenSwarm, \url{https://github.com/openJiuwen-ai/jiuwenswarm}.
+
+\end{thebibliography}
 
 \appendix
 \section{Reproducing the numbers}
@@ -418,6 +579,13 @@ doc = (
     .replace("@@ANC_ROWS@@", anc_rows)
     .replace("@@ANC5@@", pct(ast_5["mean_d_pct"]))
     .replace("@@ANC15@@", pct(ast_15["mean_d_pct"]))
+    .replace("@@WACC_ROWS@@", wacc_rows)
+    .replace("@@HSY_PREM@@", f"{_prem['HSY'] * 100:.1f}\\%")
+    .replace("@@KO_PREM@@", f"{abs(_prem['KO']) * 100:.1f}\\%")
+    .replace("@@CURVE_EFFECT@@", curve_effect)
+    .replace("@@KO_G@@", f"{_g['KO'] * 100:.2f}")
+    .replace("@@CL_G@@", f"{_g['CL'] * 100:.2f}")
+    .replace("@@HSY_G@@", f"{_g['HSY'] * 100:.2f}")
     .replace("@@BOOT_ROWS@@", boot_rows)
     .replace("@@DRAWS@@", str(boot["draws"]))
     .replace("@@BOOT_OK@@", str(boot_refit["ok"]))
