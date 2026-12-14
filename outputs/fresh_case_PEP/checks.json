@@ -33,15 +33,15 @@
     },
     "PEP_value_positive": {
       "pass": true,
-      "detail": "V_C=157.24"
+      "detail": "V_C=157.97"
     },
     "PEP_y_eff_range": {
       "pass": true,
-      "detail": "y_eff=6.1532% g=2.50%"
+      "detail": "y_eff=6.1518% g=2.50%"
     },
     "PEP_growth_below_f30": {
       "pass": true,
-      "detail": "g*=2.01% f30=5.77%"
+      "detail": "g*=2.00% f30=5.77%"
     }
   },
   "worst_residual_bp": 4.906180209052202,

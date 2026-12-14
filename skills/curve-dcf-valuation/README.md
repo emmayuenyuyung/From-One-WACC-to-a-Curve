@@ -32,9 +32,14 @@ Expected output (first run fetches and caches FRED and Yahoo data, about 20 s):
 
 ```
 wrote outputs/pep
-    PEP  V_C $157.24  V_F $177.59  pi 1.205%  y_eff 6.153%
-  checks: PASS (0 failed)  4.18s
+    PEP  V_C $157.97  V_F $178.41  pi 1.203%  y_eff 6.152%
+  checks: PASS (0 failed)  25.7s
 ```
+
+That block is a snapshot, not a contract: prices, statements and the FRED curve are fetched
+live, so a rerun on another date will print different numbers. On a clean machine the share
+count may also come from the balance-sheet ordinary shares rather than a weighted average
+(the loader records this as a substitution), which moves per-share value by roughly 1%.
 
 Several names:
 
@@ -66,8 +71,16 @@ every check, and `run.json` records whether the run passed.
 ## Checks
 
 The run exits non-zero if any of these fail: solver convergence, anchor repricing
-residual ≤ 10 bp, monotone and convex discount factors, `pi = WACC - z10` to 1e-9,
-positive finite value, `g < y_eff < 50%`, and implied growth below the terminal forward.
+residual ≤ 10 bp, monotone and convex discount factors, that at least one company produced
+a row, `pi = WACC - z10` to 1e-9, positive finite value, `g < y_eff < 50%`, and implied
+growth below the terminal forward.
+
+## Data source versions
+
+`yfinance` 0.x and 1.x are both supported. 1.x renamed `Total Revenue` to
+`Operating Revenue` and stopped publishing a weighted-average share line; statement rows
+are resolved through a normalised label list and the loader records every substitution it
+had to make in `data/csv/company_<ticker>_meta.csv`.
 
 ## Scope
 

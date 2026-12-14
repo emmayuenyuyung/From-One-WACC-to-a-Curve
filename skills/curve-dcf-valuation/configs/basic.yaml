@@ -72,7 +72,13 @@ qp:
   convexity: true               # a PRIOR, not an arbitrage condition
   ridge: 1.0e-12
   tol: 1.0e-10   # 1e-12 can stall on some anchor sets; 1e-10 reproduces the base to <$0.001
-  tol_band: [1.0e-8, 1.0e-12]   # report both; the spread is the error bar
+  tol_band: [1.0e-8, 1.0e-12]   # NOT reported by run.py yet: the report layer was meant to
+                                # solve at both ends and show the spread as the error bar
+
+# ---- declared but not read by run.py --------------------------------------
+# fixture, dcf.g_grid, deferred_null, robust and reporting belong to the report
+# layer of the project. The shipped CLI reads none of them; they are kept as the
+# declared degrees of freedom, not as a description of the CLI's behaviour.
 
 fixture:
   anchor_yield: 0.04            # all four at 4.00% par

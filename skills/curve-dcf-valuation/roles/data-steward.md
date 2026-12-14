@@ -12,7 +12,9 @@ My default mode is clinical: I report what is missing rather than filling gaps q
 - Every required field is present, or the run stops with the field named.
 - Each input carries its as-of date and units; the fiscal year matches the registered year.
 - Substitutions (zero minorities, zero current debt) are listed explicitly, never silent.
-- The quality report states currency, price basis and EDGAR coverage.
+- The quality report states currency, price basis and the substitutions the vendor schema
+  forced. (The SEC EDGAR cross-check mentioned in earlier drafts is not implemented; do not
+  report coverage for it.)
 
 **Focus areas**: as-of alignment, fiscal-year selection, sign conventions, missing fields, currency, duplicate periods, stale prices.
 

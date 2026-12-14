@@ -16,10 +16,13 @@ import math
 import sys
 import time
 from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import scipy
+import yaml
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -30,6 +33,14 @@ from curveqp import build as build_observation
 from curveqp import fit as fit_curve
 from dcf.fcff import pi_spread
 from reverse import reverse_dcf
+
+
+def _pkg_version(name: str) -> str:
+    """Installed version of a distribution, or 'unknown' outside a normal install."""
+    try:
+        return metadata.version(name)
+    except Exception:
+        return "unknown"
 
 
 def fit_with(cfg: dict, anchors: list[dict], lam: float, tol: float = 1e-10):
@@ -168,9 +179,9 @@ def main() -> int:
     ap.add_argument("--config", default=str(HERE / "configs" / "basic.yaml"))
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--sensitivity", action="store_true",
-                    help="optional: lambda and pi-anchor grid (about 30 s)")
+                    help="optional: lambda and pi-anchor grid (about 3 s)")
     ap.add_argument("--bootstrap", type=int, default=0,
-                    help="optional: N curve draws (about 0.35 s each)")
+                    help="optional: N curve draws (about 0.55 s each)")
     args = ap.parse_args()
 
     t0 = time.perf_counter()
@@ -217,6 +228,9 @@ def main() -> int:
         "python": sys.version.split()[0],
         "numpy": np.__version__,
         "pandas": pd.__version__,
+        "scipy": scipy.__version__,
+        "pyyaml": yaml.__version__,
+        "yfinance": _pkg_version("yfinance"),
         "checks_pass": checks["pass"],
         "outputs": ["valuations.csv", "curve_diagnostics.json", "checks.json"],
     }

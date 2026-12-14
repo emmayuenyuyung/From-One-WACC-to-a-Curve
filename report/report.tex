@@ -17,7 +17,7 @@
 \title{\textbf{From One WACC to a Discount Curve}\\[0.3em]
 \large A curve-consistent DCF and a reusable valuation skill}
 \author{Yuen Yu Yung\\IEDA 4000H, HKUST, Fall 2026}
-\date{1 December 2026}
+\date{14 December 2026}
 
 \begin{document}
 \maketitle
@@ -62,11 +62,11 @@ years of monthly total returns for beta. Assumptions are a 4.5\% equity risk pre
 seven-band credit table and a 21\% tax rate. Six companies are used: CL, KO, KMB, MDLZ, HSY
 and CHD; CL is the worked example.
 
-The data gate is not decorative. It checks the fiscal period, currency, price basis, CapEx
-sign and duplicated periods, and it refuses to run when current assets or current liabilities
-are unavailable. EDGAR coverage is partial: companies outside the CIK table are still valued,
-but the cross-check is reported as unavailable and \texttt{point\_in\_time\_verified} stays
-false. HSY and CHD include declared substitutions.
+The data gate is not decorative. It refuses to run when current assets or current liabilities
+are missing, and it checks currency, price basis and the CapEx sign; the fiscal year is pinned
+by an explicit override rather than by taking the most recent period. Statement rows are
+resolved through a normalised vendor label list, so a vendor rename becomes a declared
+substitution instead of a crash. HSY and CHD include declared substitutions.
 
 \section{Method}
 
@@ -100,7 +100,9 @@ $\mathrm{WACC}=r_f+w_e\beta\,\mathrm{ERP}+w_d(1-T)s_d-w_dT r_f$, and the bracket
 
 One FCFF forecast is discounted three ways: $V_F$ uses one WACC with a Gordon terminal
 value; $V_T$ uses the curve to 30 years with a WACC tail; $V_C$ uses the curve and its own
-average 20--30 year forward, $f_{30}=(30z_{30}-20z_{20})/10$. The reverse DCF solves
+average 20--30 year forward shifted by $\pi$, $f_{30}=(30z_{30}-20z_{20})/10+\pi$. The
+$V_C$ terminal value continues the discounted path to year 30 and closes it with a
+geometric tail, $q=(1+g)e^{-f_{30}}$. The reverse DCF solves
 $V_C(g^\ast)=EV^{\mathrm{mkt}}$ with the curve and $\pi$ fixed, and $y^\ast$ is the flat rate
 that reproduces the market EV at the registered growth.
 
@@ -257,22 +259,33 @@ verifier must recompute value by a different route; a second run of the same scr
 verification. The package runs as a single agent if subagents are unavailable, and the report
 is then labelled as degraded.
 
+Two companies outside the six-name study were then valued from a clean copy of the package,
+with no cached data: PEP, and PG, whose June fiscal year is reached through an explicit
+override rather than by taking the most recent period.
+
 \begin{table}[h]
 \centering
 \small
-\caption{Fresh case run through the packaged skill on 1 December 2026.}
-\begin{tabular}{ll}
+\caption{Fresh cases run through the packaged skill from a clean copy on 14 December 2026.
+Runtime includes downloads and the sensitivity grid.}
+\begin{tabular}{lrr}
 \toprule
-Ticker & PEP (first use: no cached data, no CIK entry, no code change) \\
-Valuation date & 2026-06-30 \\
-$V_C$ / $V_F$ & \$157.24 / \$177.59 \\
-$\pi$ / $z_{10}$ & 1.205\% / 4.428\% \\
-$y_{\text{eff}}$ & 6.153\% \\
-Checks & PASS (0 failed) \\
-Runtime & 6.15 s including downloads and the sensitivity grid \\
+ & PEP & PG \\
+\midrule
+Valuation date & \multicolumn{2}{c}{2026-06-30} \\
+$V_C$ & \$157.97 & \$150.97 \\
+$V_F$ & \$178.41 & \$167.31 \\
+$\pi$ & 1.203\% & 1.528\% \\
+$z_{10}$ & 4.428\% & 4.428\% \\
+$y_{\text{eff}}$ & 6.152\% & 6.504\% \\
+Checks & \multicolumn{2}{c}{PEP PASS, PG PASS; 0 failed in both} \\
+Runtime & 25.72 s & 16.03 s \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Both runs used \texttt{yfinance} 1.3.0, whose statement labels differ from the 0.x names the
+first release expected.
 
 The run writes \texttt{valuations.csv}, \texttt{curve\_diagnostics.json},
 \texttt{checks.json}, \texttt{run.json} and the optional sensitivity files into a new folder;

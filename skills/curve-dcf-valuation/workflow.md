@@ -59,3 +59,7 @@ A single run is accepted when:
 - the verifier's independent EV is within 1e-6 of the pipeline EV;
 - the final report names the output folder, the tickers, the valuation date and the worst
   anchor residual.
+
+The four stage reports are written by the roles in a Team-Skill run; the Leader assembles
+them. `python run.py` on its own writes only the artifacts listed in `SKILL.md` and does not
+produce role reports, so the first criterion is met by the agent layer, not by the CLI.

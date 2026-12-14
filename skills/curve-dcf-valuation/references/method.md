@@ -45,8 +45,33 @@ One FCFF forecast, three discounting choices:
 | `V_T` | curve to 30y | WACC tail |
 | `V_C` | curve to 30y | curve's own `f30` |
 
-`f30` is the average 20–30y forward on the shifted curve, `f30 = (30 z30 - 20 z20)/10`.
-It is not the 30y spot rate.
+The terminal value is not one Gordon formula on the curve. `V_C` discounts the explicit
+FCFF on `D(t) = exp(-pi t) d(t)` and then continues the same path to 30 years, with a
+geometric tail beyond it:
+
+```
+TV_N = sum_{k=1..30-N} fcf_N (1+g)^k D(N+k)/D(N)
+       + fcf_N (1+g)^(30-N) * D(30)/D(N) * q/(1-q)
+q    = (1+g) exp(-f30)
+```
+
+`f30` is the **FCFF perpetuity rate**, not the Treasury forward. It is the average 20–30y
+forward on the fitted curve, shifted by the same `pi` that shifts the curve:
+
+```
+f30 = (30 z30 - 20 z20)/10 + pi
+```
+
+The `+ pi` is not optional. `D(t)` already carries `exp(-pi t)`, so a perpetuity discounted
+on the corporate curve must use the corporate forward. Taking the formula above without
+`+ pi` moves `V_C` by about +25% on the 2026-06-30 curve, which is why it is written out
+here rather than described as "the curve's own forward".
+
+The forward is held flat after year 30. In code, `f30` is the average of the final ten
+years, `ln(d[240]/d[360])/10 + pi`; the last monthly forward and the last yearly forward
+are materially different at the grid boundary and are exposed by `forward_candidates` but
+not written to the run outputs. `V_T` is the same construction with `f30` replaced by
+`WACC_cc`.
 
 `y_eff` is the flat rate at which the Gordon model reproduces `V_C`; it is a model-equivalent
 rate, not a market-implied one.

@@ -48,21 +48,36 @@ Full formulas: [`skills/curve-dcf-valuation/references/method.md`](skills/curve-
 
 ## Fresh-case evidence
 
-`outputs/fresh_case_PEP/` was produced by the packaged skill on a company that was not part
-of the six-name study, on 2026-12-01:
+Two companies outside the six-name study were valued from a clean copy of the package
+(no `data/` directory) with the tagged release, on 2026-12-14, both with `--sensitivity`:
+
+`outputs/fresh_case_PEP/`
 
 | Item | Value |
 |---|---|
-| Ticker | PEP (first use: no cached data, no CIK entry, no code change) |
+| Ticker | PEP (first use: no cached data, no code change) |
 | Valuation date | 2026-06-30 |
-| `V_C` / `V_F` | $157.24 / $177.59 |
-| `pi`, `z10` | 1.205%, 4.428% |
-| `y_eff` | 6.153% |
+| `V_C` / `V_F` | $157.97 / $178.41 |
+| `pi`, `z10` | 1.203%, 4.428% |
+| `y_eff` | 6.152% |
 | Checks | PASS (0 failed), worst anchor residual 4.91 bp |
-| Runtime | 4.18 s cached, 23 s first run with download |
+| Runtime | 25.72 s, first run with download |
+
+`outputs/fresh_case_PG/`
+
+| Item | Value |
+|---|---|
+| Ticker | PG (June fiscal year, exercises the `fiscal_year_overrides` entry) |
+| Valuation date | 2026-06-30 |
+| `V_C` / `V_F` | $150.97 / $167.31 |
+| `pi`, `z10` | 1.528%, 4.428% |
+| `y_eff` | 6.504% |
+| Checks | PASS (0 failed), worst anchor residual 4.91 bp |
+| Runtime | 16.03 s, first run with download |
 
 `run.json` records the date, tickers, library versions and runtime; `checks.json` records
-each check with its measured value and tolerance.
+each check with its measured value and tolerance. Both runs were made with `yfinance` 1.3.0,
+whose statement labels differ from the 0.x names the first release expected.
 
 ## Scope and limitations
 

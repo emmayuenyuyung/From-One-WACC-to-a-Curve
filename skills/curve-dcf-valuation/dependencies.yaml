@@ -9,3 +9,8 @@ tools:
   - name: pip
     required: true
     purpose: installs numpy, pandas, scipy, PyYAML and yfinance from requirements.txt
+
+# yfinance 0.x and 1.x differ in statement labels ("Total Revenue" vs "Operating
+# Revenue", and 1.x has no weighted-average share line). The loader resolves rows
+# through a normalised label list and records any substitution in the company
+# metadata, so either major version runs; no pin is required.

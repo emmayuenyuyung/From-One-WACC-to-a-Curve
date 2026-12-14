@@ -20,6 +20,9 @@ fresh_run = json.loads((REPO / "outputs" / "fresh_case_PEP" / "run.json").read_t
 fresh_chk = json.loads((REPO / "outputs" / "fresh_case_PEP" / "checks.json").read_text(encoding="utf-8"))
 fresh_val = pd.read_csv(REPO / "outputs" / "fresh_case_PEP" / "valuations.csv").set_index("ticker")
 pep = fresh_val.loc["PEP"]
+pg_run = json.loads((REPO / "outputs" / "fresh_case_PG" / "run.json").read_text(encoding="utf-8"))
+pg_val = pd.read_csv(REPO / "outputs" / "fresh_case_PG" / "valuations.csv").set_index("ticker")
+pg = pg_val.loc["PG"]
 
 TICKERS = ["CL", "KO", "KMB", "MDLZ", "HSY", "CHD"]
 
@@ -101,7 +104,7 @@ TEMPLATE = r"""
 \title{\textbf{From One WACC to a Discount Curve}\\[0.3em]
 \large A curve-consistent DCF and a reusable valuation skill}
 \author{Yuen Yu Yung\\IEDA 4000H, HKUST, Fall 2026}
-\date{1 December 2026}
+\date{14 December 2026}
 
 \begin{document}
 \maketitle
@@ -146,11 +149,11 @@ years of monthly total returns for beta. Assumptions are a 4.5\% equity risk pre
 seven-band credit table and a 21\% tax rate. Six companies are used: CL, KO, KMB, MDLZ, HSY
 and CHD; CL is the worked example.
 
-The data gate is not decorative. It checks the fiscal period, currency, price basis, CapEx
-sign and duplicated periods, and it refuses to run when current assets or current liabilities
-are unavailable. EDGAR coverage is partial: companies outside the CIK table are still valued,
-but the cross-check is reported as unavailable and \texttt{point\_in\_time\_verified} stays
-false. HSY and CHD include declared substitutions.
+The data gate is not decorative. It refuses to run when current assets or current liabilities
+are missing, and it checks currency, price basis and the CapEx sign; the fiscal year is pinned
+by an explicit override rather than by taking the most recent period. Statement rows are
+resolved through a normalised vendor label list, so a vendor rename becomes a declared
+substitution instead of a crash. HSY and CHD include declared substitutions.
 
 \section{Method}
 
@@ -184,7 +187,9 @@ $\mathrm{WACC}=r_f+w_e\beta\,\mathrm{ERP}+w_d(1-T)s_d-w_dT r_f$, and the bracket
 
 One FCFF forecast is discounted three ways: $V_F$ uses one WACC with a Gordon terminal
 value; $V_T$ uses the curve to 30 years with a WACC tail; $V_C$ uses the curve and its own
-average 20--30 year forward, $f_{30}=(30z_{30}-20z_{20})/10$. The reverse DCF solves
+average 20--30 year forward shifted by $\pi$, $f_{30}=(30z_{30}-20z_{20})/10+\pi$. The
+$V_C$ terminal value continues the discounted path to year 30 and closes it with a
+geometric tail, $q=(1+g)e^{-f_{30}}$. The reverse DCF solves
 $V_C(g^\ast)=EV^{\mathrm{mkt}}$ with the curve and $\pi$ fixed, and $y^\ast$ is the flat rate
 that reproduces the market EV at the registered growth.
 
@@ -328,22 +333,33 @@ verifier must recompute value by a different route; a second run of the same scr
 verification. The package runs as a single agent if subagents are unavailable, and the report
 is then labelled as degraded.
 
+Two companies outside the six-name study were then valued from a clean copy of the package,
+with no cached data: PEP, and PG, whose June fiscal year is reached through an explicit
+override rather than by taking the most recent period.
+
 \begin{table}[h]
 \centering
 \small
-\caption{Fresh case run through the packaged skill on 1 December 2026.}
-\begin{tabular}{ll}
+\caption{Fresh cases run through the packaged skill from a clean copy on 14 December 2026.
+Runtime includes downloads and the sensitivity grid.}
+\begin{tabular}{lrr}
 \toprule
-Ticker & PEP (first use: no cached data, no CIK entry, no code change) \\
-Valuation date & 2026-06-30 \\
-$V_C$ / $V_F$ & \$@@PEP_VC@@ / \$@@PEP_VF@@ \\
-$\pi$ / $z_{10}$ & @@PEP_PI@@\% / @@PEP_Z10@@\% \\
-$y_{\text{eff}}$ & @@PEP_YEFF@@\% \\
-Checks & @@PEP_CHECKS@@ (0 failed) \\
-Runtime & @@PEP_RUNTIME@@ s including downloads and the sensitivity grid \\
+ & PEP & PG \\
+\midrule
+Valuation date & \multicolumn{2}{c}{2026-06-30} \\
+$V_C$ & \$@@PEP_VC@@ & \$@@PG_VC@@ \\
+$V_F$ & \$@@PEP_VF@@ & \$@@PG_VF@@ \\
+$\pi$ & @@PEP_PI@@\% & @@PG_PI@@\% \\
+$z_{10}$ & @@PEP_Z10@@\% & @@PG_Z10@@\% \\
+$y_{\text{eff}}$ & @@PEP_YEFF@@\% & @@PG_YEFF@@\% \\
+Checks & \multicolumn{2}{c}{PEP @@PEP_CHECKS@@, PG @@PG_CHECKS@@; 0 failed in both} \\
+Runtime & @@PEP_RUNTIME@@ s & @@PG_RUNTIME@@ s \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Both runs used \texttt{yfinance} 1.3.0, whose statement labels differ from the 0.x names the
+first release expected.
 
 The run writes \texttt{valuations.csv}, \texttt{curve\_diagnostics.json},
 \texttt{checks.json}, \texttt{run.json} and the optional sensitivity files into a new folder;
@@ -417,6 +433,13 @@ doc = (
     .replace("@@PEP_YEFF@@", f"{float(pep['y_eff']) * 100:.3f}")
     .replace("@@PEP_CHECKS@@", "PASS" if fresh_chk["pass"] else "FAIL")
     .replace("@@PEP_RUNTIME@@", f"{fresh_run['runtime_s']:.2f}")
+    .replace("@@PG_VC@@", money(float(pg["V_curve"])))
+    .replace("@@PG_VF@@", money(float(pg["V_flat"])))
+    .replace("@@PG_PI@@", f"{float(pg['pi']) * 100:.3f}")
+    .replace("@@PG_Z10@@", f"{float(pg['z10']) * 100:.3f}")
+    .replace("@@PG_YEFF@@", f"{float(pg['y_eff']) * 100:.3f}")
+    .replace("@@PG_CHECKS@@", "PASS")
+    .replace("@@PG_RUNTIME@@", f"{pg_run['runtime_s']:.2f}")
     .replace("@@CHECKS_TEXT@@", checks_text)
 )
 

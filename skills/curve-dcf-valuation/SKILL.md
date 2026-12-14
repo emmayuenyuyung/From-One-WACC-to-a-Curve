@@ -89,6 +89,10 @@ fetched at run time and cached under `data/csv/`.
    Python and the packages in `requirements.txt`. Report anything missing and let the user
    decide whether to continue. If subagents are unavailable, run the same four stages as a
    single agent and label the report `mode: single-agent (degraded)`.
+   The company loader resolves statement rows through a normalised label list, so both the
+   yfinance 0.x names (`Total Revenue`, `Diluted Average Shares`) and the 1.x names
+   (`Operating Revenue`, no weighted-average share line) work; every substitution the
+   installed schema forces is recorded in the company metadata.
 1. **Confirm the inputs.** Echo back ticker(s), date and output folder. If the fiscal
    year is not December, confirm the override before running (see `configs/basic.yaml`).
 2. **Ask about optional extras.** Before running, ask the user:
@@ -110,7 +114,7 @@ Written into `--out`:
 
 | File | Content |
 |---|---|
-| `valuations.csv` | one row per ticker: price, V_F/V_T/V_C, WACC, π, z10, y_eff, f30, TV share, implied growth and flat rate |
+| `valuations.csv` | one row per ticker: `price`, `V_flat` (= `V_F`), `V_tail` (= `V_T`), `V_curve` (= `V_C`), `wacc_cc`, `wacc_annual`, `pi`, `z10`, `y_eff`, `f30`, `tv_share`, `implied_growth`, `implied_flat_rate`, `market_ev`; a failed ticker carries `status=failed` and `error` instead |
 | `curve_diagnostics.json` | anchor yields, residuals (bp), zero rates, solver status |
 | `checks.json` | pass/fail per check with the measured value and tolerance |
 | `run.json` | date, tickers, runtime, library versions, whether optional extras ran |
@@ -128,6 +132,7 @@ Exit code is 0 only when every hard check passes.
 | `repricing_residual` | worst anchor residual ≤ 10 bp |
 | `curve_monotone` | `d_m - d_{m+1} >= 0` at every month |
 | `curve_convex` | second difference `>= 0` at every interior month |
+| `companies_computed` | at least one ticker produced a valuation row |
 | `<ticker>_pi_identity` | `|pi - (WACC - z10)| <= 1e-9` |
 | `<ticker>_value_positive` | finite, positive per-share value |
 | `<ticker>_y_eff_range` | `g < y_eff < 50%` |
@@ -143,8 +148,9 @@ Exit code is 0 only when every hard check passes.
   fallback for these two fields.
 - **Solver not converged** — do not relax the tolerance silently. Report it; the curve is
   usually still usable but the run is flagged.
-- **EDGAR cross-check missing** — companies outside the CIK table still value; the
-  cross-check is reported as unavailable, not as a failure.
+- **Vendor statement schema changes** — rows are resolved through a normalised label list,
+  not one exact string. If a required field still cannot be found, G1 blocks with the field
+  name and the labels tried; the cache records which substitutions the schema forced.
 
 ## Files
 

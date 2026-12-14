@@ -3,12 +3,20 @@
 yfinance needs a writable timezone cache; without one it fails with
 `OperationalError: unable to open database file`, which looks like a network
 error and is not.
+
+Vendor labels are not stable across yfinance releases. 0.x published
+`Total Revenue` and `Diluted Average Shares`; 1.x publishes `Operating Revenue`
+and no weighted-average share line at all. Rows are therefore resolved through a
+normalised label list rather than one exact string, and every substitution the
+installed schema forces is written into the metadata instead of failing with a
+bare KeyError.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,6 +29,24 @@ CSV = DATA / "csv"
 CACHE.mkdir(parents=True, exist_ok=True)
 CSV.mkdir(parents=True, exist_ok=True)
 ACQUISITION_LOG = CSV / "acquisition_log.jsonl"
+
+# Label lists, newest vendor names last. Resolution is by normalised key, so
+# "Depreciation And Amortization" and "DepreciationAndAmortization" are the same.
+REVENUE_LABELS = ("Total Revenue", "Operating Revenue", "Total Revenues")
+EBIT_LABELS = ("Operating Income", "EBIT")
+DA_LABELS = ("Depreciation And Amortization", "Depreciation Amortization Depletion")
+CAPEX_LABELS = ("Capital Expenditure", "Capital Expenditures")
+DWC_LABELS = ("Change In Working Capital",)
+INTEREST_LABELS = ("Interest Expense", "Interest Expense Non Operating")
+DEBT_LABELS = ("Total Debt",)
+CASH_LABELS = ("Cash And Cash Equivalents",
+               "Cash Cash Equivalents And Short Term Investments")
+MINORITY_LABELS = ("Minority Interest",)
+CURRENT_ASSET_LABELS = ("Current Assets",)
+CURRENT_LIABILITY_LABELS = ("Current Liabilities",)
+CURRENT_DEBT_LABELS = ("Current Debt And Capital Lease Obligation", "Current Debt")
+SHARE_LABELS = ("Diluted Average Shares", "Basic Average Shares", "Diluted Shares")
+ORDINARY_SHARE_LABELS = ("Ordinary Shares Number", "Share Issued")
 
 
 def _log(path: Path, source: str, status: str, url: str | None = None) -> None:
@@ -106,6 +132,8 @@ def fetch_anchors(cfg: dict, date: str, force: bool = False, offline: bool = Fal
                 "source_id": a["ticker"]}
                for a in spec]
     return {"anchors": anchors, "asof": asof, "source": src}
+
+
 def fetch_price(tickers, date: str, force: bool = False, offline: bool = False):
     key = "-".join(t.replace("^", "") for t in tickers)
     out = CSV / f"price_{key}_{date}.csv"
@@ -141,17 +169,52 @@ def fetch_history(tickers, start: str, end: str, interval="1mo", force: bool = F
     return close
 
 
-def _line(df: pd.DataFrame, names, periods: int) -> np.ndarray:
-    """Most-recent-first array of `periods` values for the first name present."""
-    if isinstance(names, str):
-        names = [names]
+def _key(label) -> str:
+    """Normalise a statement label: case, spaces and punctuation do not matter."""
+    return re.sub(r"[^a-z0-9]", "", str(label).lower())
+
+
+def _row_label(df: pd.DataFrame, names) -> str | None:
+    """First row of `df` matching any of `names` under normalisation."""
+    if df is None or len(getattr(df, "index", [])) == 0:
+        return None
+    index = {_key(i): i for i in df.index}
     for n in names:
-        if n in df.index:
-            vals = df.loc[n].to_numpy(dtype=float)[:periods]
-            if np.all(np.isnan(vals)):
-                continue
-            return vals
-    raise KeyError(f"none of {names} present")
+        hit = index.get(_key(n))
+        if hit is not None:
+            return hit
+    return None
+
+
+def _column_key(value) -> str:
+    """Calendar-date key for a statement column label."""
+    try:
+        return str(pd.Timestamp(value).date())
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _cell(df: pd.DataFrame, names, column) -> float:
+    """Value of the first matching row at `column`, matched by date, else NaN.
+
+    Matching the column by date rather than by position is what keeps a shorter
+    or lagging balance sheet from shifting a fiscal year onto the wrong figure.
+    """
+    row = _row_label(df, names)
+    if row is None:
+        return float("nan")
+    wanted = _column_key(column)
+    hits = [c for c in df.columns if _column_key(c) == wanted]
+    if not hits:
+        return float("nan")
+    try:
+        return float(df.at[row, hits[0]])
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+def _all_nan(values) -> bool:
+    return all(not np.isfinite(v) for v in values)
 
 
 def fetch_company(ticker: str, cfg: dict, price_date: str,
@@ -169,46 +232,70 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
         _offline_missing(cache, offline)
         _offline_missing(meta_cache, offline)
         yf = _prepare()
+        version = str(getattr(yf, "__version__", "unknown"))
         t = yf.Ticker(ticker)
         fin, bs, cf = t.financials, t.balance_sheet, t.cashflow
         info = t.info
 
-        def pct(x):
-            return [str(c) if not isinstance(c, str) else c for c in x]
+        if fin is None or getattr(fin, "empty", True) or len(fin.columns) == 0:
+            raise ValueError(f"{ticker}: Yahoo returned no annual income statement")
 
-        hist = pd.DataFrame({
-            "revenue": _line(fin, "Total Revenue", periods),
-            "ebit": _line(fin, ["Operating Income", "EBIT"], periods),
-            "da": _line(cf, ["Depreciation And Amortization",
-                             "Depreciation Amortization Depletion"], periods),
-            "capex": _line(cf, "Capital Expenditure", periods),
-            "dwc": _line(cf, "Change In Working Capital", periods),
-            "interest": _line(fin, ["Interest Expense",
-                                    "Interest Expense Non Operating"], periods),
-            "total_debt": _line(bs, "Total Debt", periods),
-            "cash": _line(bs, ["Cash And Cash Equivalents",
-                               "Cash Cash Equivalents And Short Term Investments"], periods),
-            "minorities": _line(bs, "Minority Interest", periods) if "Minority Interest" in bs.index else np.zeros(periods),
-            "diluted_shares": _line(fin, ["Diluted Average Shares",
-                                          "Basic Average Shares"], periods),
-            # working-capital LEVELS, needed for the standard delta-NWC rule
-            "current_assets": _line(bs, "Current Assets", periods) if "Current Assets" in bs.index else np.full(periods, np.nan),
-            "current_liabilities": _line(bs, "Current Liabilities", periods) if "Current Liabilities" in bs.index else np.full(periods, np.nan),
-            "current_debt": _line(bs, ["Current Debt And Capital Lease Obligation", "Current Debt"], periods) if (
-                "Current Debt And Capital Lease Obligation" in bs.index or "Current Debt" in bs.index) else np.zeros(periods),
-        }, index=[str(c.date()) for c in fin.columns[:periods]])
+        # Dates come from the income statement; the other statements are read by
+        # date, so a lagging or longer balance sheet cannot shift a fiscal year.
+        columns = [c for c in list(fin.columns)[:periods] if pd.notna(c)]
+        if not columns:
+            raise ValueError(f"{ticker}: income statement has no dated columns")
 
-        substitutions = []
-        if "Minority Interest" not in bs.index:
-            substitutions.append("minorities=0: source field absent")
-        elif np.isnan(hist["minorities"].to_numpy(dtype=float)).all():
-            substitutions.append("minorities=0: source field unavailable")
-        if not any(x in bs.index for x in ("Current Debt And Capital Lease Obligation", "Current Debt")):
-            substitutions.append("current_debt=0: source field absent")
-        elif np.isnan(hist["current_debt"].to_numpy(dtype=float)).all():
-            substitutions.append("current_debt=0: source field unavailable")
-        if "Diluted Average Shares" not in fin.index and "Basic Average Shares" in fin.index:
-            substitutions.append("diluted_shares uses Basic Average Shares: diluted field unavailable")
+        spec = [
+            ("revenue", fin, REVENUE_LABELS, True),
+            ("ebit", fin, EBIT_LABELS, True),
+            ("da", cf, DA_LABELS, True),
+            ("capex", cf, CAPEX_LABELS, True),
+            ("dwc", cf, DWC_LABELS, True),
+            ("interest", fin, INTEREST_LABELS, True),
+            ("total_debt", bs, DEBT_LABELS, True),
+            ("cash", bs, CASH_LABELS, True),
+            ("minorities", bs, MINORITY_LABELS, False),
+            ("current_assets", bs, CURRENT_ASSET_LABELS, True),
+            ("current_liabilities", bs, CURRENT_LIABILITY_LABELS, True),
+            ("current_debt", bs, CURRENT_DEBT_LABELS, False),
+        ]
+
+        data, substitutions, unresolved = {}, [], []
+        for field, frame, labels, required in spec:
+            values = [_cell(frame, labels, c) for c in columns]
+            data[field] = values
+            if _all_nan(values) and required:
+                unresolved.append(f"{field} (tried {', '.join(labels)})")
+
+        # Shares: the vendor stopped publishing a weighted-average line in 1.x.
+        shares = [_cell(fin, SHARE_LABELS, c) for c in columns]
+        if _all_nan(shares):
+            shares = [_cell(bs, ORDINARY_SHARE_LABELS, c) for c in columns]
+            if _all_nan(shares):
+                unresolved.append(
+                    "diluted_shares (tried "
+                    + ", ".join(SHARE_LABELS) + " in the income statement and "
+                    + ", ".join(ORDINARY_SHARE_LABELS) + " in the balance sheet)")
+            else:
+                substitutions.append(
+                    "diluted_shares uses balance-sheet 'Ordinary Shares Number' "
+                    "(period-end count): the installed yfinance schema publishes "
+                    "no weighted-average share line")
+        elif _row_label(fin, ("Diluted Average Shares",)) is None:
+            substitutions.append("diluted_shares uses Basic Average Shares: "
+                                 "diluted field unavailable")
+        data["diluted_shares"] = shares
+
+        if unresolved:
+            raise ValueError(f"{ticker}: required annual field(s) unavailable from "
+                             f"Yahoo: " + "; ".join(unresolved))
+        if _row_label(fin, ("Total Revenue",)) is None:
+            substitutions.append(
+                "revenue uses income-statement 'Operating Revenue': 'Total Revenue' "
+                "is absent from the installed yfinance schema")
+
+        hist = pd.DataFrame(data, index=[_column_key(c) for c in columns])
 
         px, asof = fetch_price([ticker], price_date, offline=offline)
         shares_out = float(info.get("sharesOutstanding") or np.nan)
@@ -226,6 +313,7 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
             "sector": str(info.get("sector") or ""),
             "beta_yahoo": float(info.get("beta") or np.nan),
             "market_cap": market_cap,
+            "yfinance_version": version,
             "substitutions": json.dumps(substitutions),
         }
         hist.to_csv(cache)
@@ -245,18 +333,26 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
     # ---- data gate ------------------------------------------------------
     if meta["currency"] != "USD":
         raise ValueError(f"Q1 currency gate: {ticker} is {meta['currency']}, not USD")
-    if np.any(hist["capex"].to_numpy() > 0):
+    if np.any(hist["capex"].to_numpy(dtype=float) > 0):
         raise ValueError("Q4 sign gate: CapEx is positive; normalise before use")
     hist = hist.copy()
-    hist["capex"] = -hist["capex"].to_numpy()          # store as a positive outflow
-    if np.any(np.isnan(hist["dwc"].to_numpy())):
+    hist["capex"] = -hist["capex"].to_numpy(dtype=float)  # store as a positive outflow
+    if np.any(np.isnan(hist["dwc"].to_numpy(dtype=float))):
         raise ValueError("Q5 gate: change in working capital missing")
+
+    policy = (cfg or {}).get("missing_data_policy", {}) or {}
     for field in ("minorities", "current_debt"):
         if field not in hist.columns:
+            if policy.get(field) == "fail":
+                raise ValueError(f"Q2 gate: {ticker} has no {field} column and "
+                                 f"missing_data_policy says fail")
             hist[field] = 0.0
             if not any(s.startswith(f"{field}=0") for s in meta["substitutions"]):
                 meta["substitutions"].append(f"{field}=0: source field absent")
         elif np.isnan(hist[field].to_numpy(dtype=float)).all():
+            if policy.get(field) == "fail":
+                raise ValueError(f"Q2 gate: {ticker} has no {field} value and "
+                                 f"missing_data_policy says fail")
             hist[field] = 0.0
             if not any(s.startswith(f"{field}=0") for s in meta["substitutions"]):
                 meta["substitutions"].append(f"{field}=0: source field unavailable")

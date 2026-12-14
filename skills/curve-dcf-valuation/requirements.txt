@@ -2,4 +2,7 @@ numpy>=1.24
 pandas>=2.0
 scipy>=1.10
 PyYAML>=6.0
+# 0.x and 1.x both work: statement rows are resolved by a normalised label list,
+# because 1.x renamed "Total Revenue" to "Operating Revenue" and dropped the
+# weighted-average share line (replaced by the balance-sheet ordinary count).
 yfinance>=0.2.40
