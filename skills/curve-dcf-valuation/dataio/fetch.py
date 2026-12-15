@@ -94,8 +94,16 @@ def fetch_anchors(cfg: dict, date: str, force: bool = False, offline: bool = Fal
         else:
             _log(path, "FRED", "cache", None)
         df = pd.read_csv(path, parse_dates=["observation_date"]).set_index("observation_date")
-        asof = str(df.loc[:date].index[-1].date())
-        row = df.loc[asof]
+        series = [a["series"] for a in cfg["anchors"]]
+        # FRED publishes calendar rows, including holidays with empty values. Take
+        # the last observation on or before the date that is complete for all eleven
+        # series, so a holiday or a partially-published day resolves to the previous
+        # complete trading day rather than to a row of NaNs.
+        complete = df.loc[:date, series].dropna(how="any")
+        if complete.empty:
+            raise ValueError(f"no complete FRED observation on or before {date}")
+        asof = str(complete.index[-1].date())
+        row = complete.loc[complete.index[-1]]
         anchors = [{"tenor": float(a["tenor"]), "kind": a["kind"],
                     "value": float(row[a["series"]]) / 100.0,
                     "label": a.get("label", a["series"]),
@@ -140,6 +148,7 @@ def fetch_price(tickers, date: str, force: bool = False, offline: bool = False):
     if out.exists() and not force:
         df = pd.read_csv(out, index_col=0, parse_dates=True)
         _log(out, "yfinance", "cache", None)
+        df = df.dropna(how="all")
         return df.loc[:date].iloc[-1], str(df.loc[:date].index[-1].date())
     _offline_missing(out, offline)
     yf = _prepare()
@@ -149,6 +158,7 @@ def fetch_price(tickers, date: str, force: bool = False, offline: bool = False):
     close = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]]
     close.to_csv(out)
     _log(out, "yfinance unadjusted close", "download", "Yahoo Finance download API")
+    close = close.dropna(how="all")
     return close.loc[:date].iloc[-1], str(close.loc[:date].index[-1].date())
 
 
@@ -222,7 +232,9 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
     """Statements plus market data for one name, with the data gate applied."""
     cache = CSV / f"company_{ticker}.csv"
     meta_cache = CSV / f"company_{ticker}_meta.csv"
+    from_cache = False
     if cache.exists() and meta_cache.exists() and not force:
+        from_cache = True
         _log(cache, "yfinance company statements", "cache", None)
         _log(meta_cache, "yfinance market metadata", "cache", None)
         hist = pd.read_csv(cache, index_col=0)
@@ -310,6 +322,7 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
             "price_adjustment": "unadjusted_close",
             "shares_out": shares_out,
             "currency": str(info.get("currency") or ""),
+            "financial_currency": str(info.get("financialCurrency") or ""),
             "sector": str(info.get("sector") or ""),
             "beta_yahoo": float(info.get("beta") or np.nan),
             "market_cap": market_cap,
@@ -322,6 +335,14 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
         _log(meta_cache, "yfinance market metadata", "download", "Yahoo Finance Ticker info")
         meta = info_meta
 
+    # Prices are date-specific and statements are not. The company metadata cache is
+    # keyed only by ticker, so a cached price can belong to an earlier valuation date;
+    # always resolve the price from the date-keyed price file for the requested date.
+    if from_cache:
+        px, asof = fetch_price([ticker], price_date, offline=offline)
+        meta["price"] = float(px[ticker])
+        meta["price_asof"] = asof
+
     substitutions = meta.get("substitutions", [])
     if isinstance(substitutions, str):
         try:
@@ -331,8 +352,15 @@ def fetch_company(ticker: str, cfg: dict, price_date: str,
     meta["substitutions"] = list(substitutions)
 
     # ---- data gate ------------------------------------------------------
-    if meta["currency"] != "USD":
-        raise ValueError(f"Q1 currency gate: {ticker} is {meta['currency']}, not USD")
+    # Gate on the currency the statements are reported in, not the trading currency:
+    # a USD-traded ADR can report its accounts in another currency. Older caches do
+    # not carry financial_currency, so fall back to the trading currency for them.
+    financial_currency = meta.get("financial_currency")
+    if not isinstance(financial_currency, str) or not financial_currency:
+        financial_currency = meta.get("currency", "")
+    if financial_currency != "USD":
+        raise ValueError(f"Q1 currency gate: {ticker} reports in "
+                         f"{financial_currency}, not USD")
     if np.any(hist["capex"].to_numpy(dtype=float) > 0):
         raise ValueError("Q4 sign gate: CapEx is positive; normalise before use")
     hist = hist.copy()

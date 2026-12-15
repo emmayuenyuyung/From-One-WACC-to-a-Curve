@@ -144,6 +144,10 @@ _g = {t: ast.literal_eval(rev.loc[t, "implied_growth"])["root"] for t in TICKERS
 _prem = {t: float(val.loc[t]["V_curve_per_share"]) / float(val.loc[t]["price"]) - 1
          for t in TICKERS}
 curve_effect = pct(float(cl["total_ev_pct"]))
+_band = {t: (stage["p5_pct"], stage["p95_pct"]) for t, stage in boot["stats"].items()}
+band_lo = min(min(abs(a), abs(b)) for a, b in _band.values())
+band_hi = max(max(abs(a), abs(b)) for a, b in _band.values())
+cl_wacc_annual = float(cl["wacc_annual"]) * 100.0
 
 TEMPLATE = r"""
 \documentclass[11pt,a4paper]{article}
@@ -164,7 +168,7 @@ TEMPLATE = r"""
 \title{\textbf{From One WACC to a Discount Curve}\\[0.3em]
 \large A curve-consistent DCF and a reusable valuation skill}
 \author{Yuen Yu Yung\\IEDA 4000H, HKUST, Fall 2026}
-\date{14 December 2026}
+\date{15 December 2026}
 
 \begin{document}
 \maketitle
@@ -176,7 +180,7 @@ Treasury anchors under monotonicity and convexity constraints, shifted to a corp
 by a spread calibrated so the curve meets WACC at ten years, and used to discount one FCFF
 forecast three ways. Across six consumer-staples companies the value ladder separates a
 shape effect of about $-8\%$ from a long-rate effect of about $-1.5\%$. A 500-draw
-bootstrap of historical curve moves puts the 5--95\% band at $\pm 2.3$ to $\pm 3.5\%$,
+bootstrap of historical curve moves puts the 5--95\% band at $\pm @@BAND_LO@@$ to $\pm @@BAND_HI@@\%$,
 against $-8\%$ to $+11\%$ for the choice of calibration maturity and under $0.7\%$ for the
 smoothing parameter. The procedure is packaged as a public Team Skill that runs end-to-end
 on a company it was never developed on.
@@ -290,7 +294,7 @@ years out reprices to better than 0.004 bp.
 
 The reverse DCF for CL uses a market EV of \$@@CL_EV@@ bn. Holding the curve and $\pi$ fixed,
 the price implies perpetual growth of @@GSTAR@@\% against the registered 2.50\%, or
-equivalently a flat rate of @@YSTAR@@\% against a 5.88\% annual-equivalent WACC. These are
+equivalently a flat rate of @@YSTAR@@\% against a @@CL_WACC_ANN@@\% annual-equivalent WACC. These are
 market-implied diagnostics: they describe the price, not a recommendation.
 
 \begin{figure}[htbp]
@@ -396,6 +400,7 @@ Ticker & p5 & Median & p95 & p5 \% & p95 \% \\
 
 The bootstrap resamples one observed day's change vector, adds it to the anchors, refits the
 QP and revalues. @@BOOT_OK@@ of @@DRAWS@@ refits completed (@@BOOT_CONV@@ converged); the
+draws that did not converge are reported and excluded from the percentiles; the
 extreme values for CL are \$@@CL_MIN@@ on @@CL_MIN_DATE@@ (10-year $+10$ bp) and
 \$@@CL_MAX@@ on @@CL_MAX_DATE@@. The band is consistent with a parallel shift: $+10$ bp
 lowers CL by 2.9\%, and the 5th percentile corresponds to roughly an 8 bp adverse move
@@ -431,6 +436,7 @@ Check & Pass condition \\
 \texttt{curve\_monotone} & $d_m-d_{m+1}\ge 0$ at every month \\
 \texttt{curve\_convex} & second difference $\ge 0$ at every interior month \\
 \texttt{companies\_computed} & at least one ticker produced a valuation row \\
+\texttt{all\_tickers\_computed} & every requested ticker produced a row; a run with a failed ticker is \texttt{partial} \\
 \texttt{pi\_identity} & $|\pi-(\mathrm{WACC}-z_{10})|\le 10^{-9}$ \\
 \texttt{value\_positive} & finite, positive per-share value \\
 \texttt{y\_eff\_range} & $g<y_{\text{eff}}<50\%$ \\
@@ -438,6 +444,11 @@ Check & Pass condition \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+A ticker that raises is recorded as failed. If any ticker fails while others succeed the run is
+marked \texttt{partial}, the failure sets the exit code to 1, and the failed ticker cannot be
+carried to a PASS by the ones that worked. Sensitivity and bootstrap refits likewise record
+convergence per refit; a failed refit is reported and left out of the percentile.
 
 The checks do not establish that the inputs are correct, that FCFF is the right model for the
 business, or that the market price is wrong. They establish arithmetic and consistency, which
@@ -459,7 +470,7 @@ override rather than by taking the most recent period.
 \begin{table}[h]
 \centering
 \small
-\caption{Fresh cases run through the packaged skill from a clean copy on 14 December 2026.
+\caption{Fresh cases run through the packaged skill from a clean copy on 15 December 2026.
 Runtime includes downloads and the sensitivity grid.}
 \begin{tabular}{lrr}
 \toprule
@@ -506,7 +517,7 @@ function and reported a relative gap of zero.
 Keeping the roles apart produced two things a single script would not. The gate failure turned
 out to be a real defect rather than a network problem: the loader now resolves statement rows
 through a normalised label list, and the case was re-run from a clean copy with no cached data,
-where it passed all nine checks. And the independent recomputation is evidence the verifier
+where it passed all ten checks. And the independent recomputation is evidence the verifier
 could not have produced by running the same script a second time.
 
 \section{Limitations}
@@ -592,6 +603,9 @@ doc = (
     .replace("@@CL_G@@", f"{_g['CL'] * 100:.2f}")
     .replace("@@HSY_G@@", f"{_g['HSY'] * 100:.2f}")
     .replace("@@G_SPREAD@@", f"{(_g['KO'] - _g['HSY']) * 100:.2f}")
+    .replace("@@BAND_LO@@", f"{band_lo * 100:.1f}")
+    .replace("@@BAND_HI@@", f"{band_hi * 100:.1f}")
+    .replace("@@CL_WACC_ANN@@", f"{cl_wacc_annual:.2f}")
     .replace("@@BOOT_ROWS@@", boot_rows)
     .replace("@@DRAWS@@", str(boot["draws"]))
     .replace("@@BOOT_OK@@", str(boot_refit["ok"]))

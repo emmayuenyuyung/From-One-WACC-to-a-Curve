@@ -122,7 +122,9 @@ Written into `--out`:
 | `sensitivity_anchor.csv` | only with `--sensitivity` |
 | `bootstrap.csv` | only with `--bootstrap N`: p5/median/p95 and % vs base |
 
-Exit code is 0 only when every hard check passes.
+Exit code is 0 only when every hard check passes and every requested ticker was valued.
+A run with one failed ticker among several is marked `partial` in `checks.json` and
+`run.json`, and exits non-zero.
 
 ## Checks
 
@@ -133,6 +135,7 @@ Exit code is 0 only when every hard check passes.
 | `curve_monotone` | `d_m - d_{m+1} >= 0` at every month |
 | `curve_convex` | second difference `>= 0` at every interior month |
 | `companies_computed` | at least one ticker produced a valuation row |
+| `all_tickers_computed` | every requested ticker produced a row; a partial run fails this check |
 | `<ticker>_pi_identity` | `|pi - (WACC - z10)| <= 1e-9` |
 | `<ticker>_value_positive` | finite, positive per-share value |
 | `<ticker>_y_eff_range` | `g < y_eff < 50%` |
@@ -142,6 +145,12 @@ Exit code is 0 only when every hard check passes.
 
 - **Missing cache in offline mode** — the message names the missing file; rerun online
   or supply the file.
+- **Partial run** — with several tickers, one raising does not hide behind the others: the
+  failed ticker is listed, the run is `partial`, and the exit code is 1.
+- **Date-specific prices** — the statement cache is keyed by ticker only; the price is
+  always resolved from the date-keyed price file for the requested valuation date.
+- **Holiday anchors** — FRED rows with missing yields are skipped, so a holiday resolves to
+  the last complete observation.
 - **Non-December fiscal year** — the default year is wrong; add a `fiscal_year_overrides`
   entry. The run will usually fail the period check rather than silently mis-value.
 - **Missing current assets/liabilities** — hard failure by design; there is no NWC

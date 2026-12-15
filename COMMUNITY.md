@@ -5,15 +5,15 @@ Public package submitted for the IEDA 4000H reusable-contribution requirement.
 | Field | Value |
 |---|---|
 | Repository | <https://github.com/emmayuenyuyung/From-One-WACC-to-a-Curve> |
-| Release | tag `v1.3` |
-| Exact commit | the commit tagged `v1.3` — a commit cannot contain its own hash, so the hash is read from the tag page |
-| Source ZIP | <https://github.com/emmayuenyuyung/From-One-WACC-to-a-Curve/archive/refs/tags/v1.3.zip> |
+| Release | tag `v2.0` |
+| Exact commit | the commit tagged `v2.0` — a commit cannot contain its own hash, so the hash is read from the tag page |
+| Source ZIP | <https://github.com/emmayuenyuyung/From-One-WACC-to-a-Curve/archive/refs/tags/v2.0.zip> |
 | openJiuwen link | <https://github.com/openJiuwen-ai/jiuwenswarm> — in `README.md`, first screen |
 | Reusable component | `skills/curve-dcf-valuation/` — Team Skill, four gated roles |
 | Fresh cases | `outputs/fresh_case_PEP/` and `outputs/fresh_case_PG/` — PEP and PG, 2026-06-30, checks PASS |
 | Licence | MIT (`LICENSE`) |
 | Hub submission | not attempted |
-| Publication date | 2026-12-14 |
+| Publication date | 2026-12-15 |
 
 ## What was contributed
 

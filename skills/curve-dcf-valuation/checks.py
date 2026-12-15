@@ -8,7 +8,16 @@ IDENTITY_TOL = 1e-9         # pi = WACC - z10 must hold by construction
 SLACK_TOL = 1e-9            # monotone / convex slacks
 
 
-def run_checks(curve, rows, curve_info: dict, cfg: dict) -> dict:
+def run_checks(curve, rows, curve_info: dict, cfg: dict, failures=None) -> dict:
+    """Hard checks for one run.
+
+    ``failures`` is the list of tickers whose valuation raised. A run where some
+    tickers succeeded and others failed is PARTIAL, not a pass: it gets its own
+    failed check so the overall verdict and the exit code cannot report success.
+    """
+    failures = list(failures or [])
+    if not isinstance(failures, (list, tuple)):
+        failures = [failures]
     checks, failed = {}, []
 
     def add(name, ok, detail):
@@ -31,6 +40,16 @@ def run_checks(curve, rows, curve_info: dict, cfg: dict) -> dict:
 
     add("companies_computed", len(rows) > 0, f"{len(rows)} computed")
 
+    failed_tickers = []
+    for f in failures:
+        if isinstance(f, dict):
+            failed_tickers.append(str(f.get("ticker", "unknown")))
+        else:
+            failed_tickers.append(str(f))
+    add("all_tickers_computed", not failed_tickers,
+        f"{len(rows)} computed, {len(failed_tickers)} failed"
+        + (f": {', '.join(failed_tickers)}" if failed_tickers else ""))
+
     g = float(cfg["dcf"]["g"])
     for r in rows:
         t = r["ticker"]
@@ -46,8 +65,17 @@ def run_checks(curve, rows, curve_info: dict, cfg: dict) -> dict:
         add(f"{t}_growth_below_f30", r["implied_growth"] < r["f30"],
             f"g*={r['implied_growth']:.2%} f30={r['f30']:.2%}")
 
+    if failed_tickers and rows:
+        status = "partial"
+    elif failed_tickers:
+        status = "failed"
+    else:
+        status = "ok"
+
     return {
         "pass": len(failed) == 0,
+        "status": status,
+        "failed_tickers": failed_tickers,
         "failed": failed,
         "tolerance": {"max_residual_bp": MAX_RESIDUAL_BP,
                       "identity": IDENTITY_TOL, "slack": SLACK_TOL},

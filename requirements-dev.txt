@@ -1,0 +1,3 @@
+# Test-only dependencies for the regression suite (offline fixtures; no network).
+-r skills/curve-dcf-valuation/requirements.txt
+pytest>=7

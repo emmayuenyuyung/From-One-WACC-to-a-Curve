@@ -1,3 +1,3 @@
 ﻿wrote ..\..\outputs\fresh_case_PG
      PG  V_C $150.97  V_F $167.31  pi 1.528%  y_eff 6.504%
-  checks: PASS (0 failed)  16.03s
+  checks: PASS (0 failed)  status: ok  15.78s

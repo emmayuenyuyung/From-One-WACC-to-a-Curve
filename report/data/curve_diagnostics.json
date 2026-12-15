@@ -823,7 +823,7 @@
       },
       "kkt_residual": 1.760244166073602e-13,
       "converged": true,
-      "V_curve_per_share": 105.08899082415726
+      "V_curve_per_share": 105.02367659468992
     },
     "omega_inverse_duration": {
       "weights": [
@@ -862,7 +862,7 @@
       },
       "kkt_residual": 2.9435786909205867e-13,
       "converged": true,
-      "V_curve_per_share": 105.10036030748464
+      "V_curve_per_share": 105.03502594312053
     },
     "omega_inverse_duration_squared": {
       "weights": [
@@ -901,50 +901,50 @@
       },
       "kkt_residual": 4.330255554467959e-14,
       "converged": true,
-      "V_curve_per_share": 105.17358530344585
+      "V_curve_per_share": 105.10812039266825
     }
   },
   "lambda_rows": [
     {
       "lambda": 0.0001,
       "zero_rate_tolerance_spread_bp": 7.795280299762106,
-      "value_tolerance_spread_usd": 2.7309895975176914,
+      "value_tolerance_spread_usd": 2.7258823913376915,
       "worst_residual_bp": 4.907491393912888
     },
     {
       "lambda": 0.001,
       "zero_rate_tolerance_spread_bp": 6.5884530371042995,
-      "value_tolerance_spread_usd": 2.2891702091546904,
+      "value_tolerance_spread_usd": 2.2849028997989365,
       "worst_residual_bp": 4.9074902139811805
     },
     {
       "lambda": 0.01,
       "zero_rate_tolerance_spread_bp": 2.7048026485821524,
-      "value_tolerance_spread_usd": 0.9776326634538464,
+      "value_tolerance_spread_usd": 0.9758257116561282,
       "worst_residual_bp": 4.907478396201093
     },
     {
       "lambda": 0.1,
       "zero_rate_tolerance_spread_bp": 0.20916825762426483,
-      "value_tolerance_spread_usd": 0.10267529215217053,
+      "value_tolerance_spread_usd": 0.1024884211317243,
       "worst_residual_bp": 4.9073602075500045
     },
     {
       "lambda": 1.0,
       "zero_rate_tolerance_spread_bp": 0.03736885743399476,
-      "value_tolerance_spread_usd": 0.020187854009080297,
+      "value_tolerance_spread_usd": 0.020151491727844473,
       "worst_residual_bp": 4.906180210361155
     },
     {
       "lambda": 10.0,
       "zero_rate_tolerance_spread_bp": 0.002744922451905496,
-      "value_tolerance_spread_usd": 0.002013773427393062,
+      "value_tolerance_spread_usd": 0.002010189409418217,
       "worst_residual_bp": 4.894560847008567
     },
     {
       "lambda": 100.0,
       "zero_rate_tolerance_spread_bp": 0.0002051826232529752,
-      "value_tolerance_spread_usd": 9.236784983102098e-05,
+      "value_tolerance_spread_usd": 9.219983492414485e-05,
       "worst_residual_bp": 4.9024399936137275
     }
   ]

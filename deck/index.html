@@ -312,7 +312,7 @@
 D(t)=e^{-\pi t}\hat d(t)
 \]</div>
 <img src="assets/figures/f22_level_shift.png" style="width:100%;height:auto;display:block;margin:0;">
-<div class="insight-box" style="margin-top:4px;"><strong>CL example:</strong> \(z_{10}=4.4284\%\), \(\mathrm{WACC}_{cc}=5.7168\%\), so \(\pi=1.288\%\). At 10y the shifted zero rate equals WACC; away from 10y, WACC is only a flat reference line, not the fitted curve.</div>
+<div class="insight-box" style="margin-top:4px;"><strong>CL example:</strong> \(z_{10}=4.4284\%\), \(\mathrm{WACC}_{cc}=5.7188\%\), so \(\pi=1.288\%\). At 10y the shifted zero rate equals WACC; away from 10y, WACC is only a flat reference line, not the fitted curve.</div>
 </div></div>
 <div class="slide"><div class="slide-inner">
 <p class="section-label">05 &middot; Results</p><h2>Same FCFF, Three <span class="accent">Discounting Choices</span></h2>
@@ -322,10 +322,10 @@ D(t)=e^{-\pi t}\hat d(t)
 \mathrm{FCFF}_t=\mathrm{EBIT}_t(1-T)+\mathrm{D\&A}_t-\mathrm{CapEx}_t-\Delta\mathrm{NWC}_t
 \]</div>
 <p style="font-size:.78rem;color:var(--text3);margin-top:2px;">One FCFF forecast. The rungs differ only in how its cash flows and perpetuity are discounted.</p>
-<div class="card" style="padding:8px 12px;margin-top:7px;border-left-color:var(--red);"><h3 style="margin-bottom:1px;color:var(--red);font-size:.98rem;">\(V_F\) &middot; &#36;117.29</h3><p style="font-size:.78rem;">One WACC everywhere, with a Gordon terminal value.</p></div>
-<div class="card" style="padding:8px 12px;margin-top:6px;border-left-color:var(--accent2);"><h3 style="margin-bottom:1px;color:var(--accent2);font-size:.98rem;">\(V_T\) &middot; &#36;106.81</h3><p style="font-size:.78rem;">Curve discounts 0&ndash;30y; the tail is forced to WACC.</p></div>
-<div class="card" style="padding:8px 12px;margin-top:6px;border-left-color:var(--accent3);"><h3 style="margin-bottom:1px;color:var(--accent3);font-size:.98rem;">\(V_C\) &middot; &#36;105.09</h3><p style="font-size:.78rem;">Curve discounts 0&ndash;30y; the tail uses its own \(f_{30}\) = 5.86%.</p></div>
-<div class="card" style="padding:7px 12px;margin-top:6px;border-left-color:var(--text2);background:var(--surface2);"><h3 style="margin-bottom:1px;color:var(--text2);font-size:.92rem;">Market Price &middot; &#36;90.64</h3><p style="font-size:.76rem;">Unadjusted close on 2026-06-30. \(V_C\) vs market: +15.94%.</p></div>
+<div class="card" style="padding:8px 12px;margin-top:7px;border-left-color:var(--red);"><h3 style="margin-bottom:1px;color:var(--red);font-size:.98rem;">\(V_F\) &middot; &#36;117.21</h3><p style="font-size:.78rem;">One WACC everywhere, with a Gordon terminal value.</p></div>
+<div class="card" style="padding:8px 12px;margin-top:6px;border-left-color:var(--accent2);"><h3 style="margin-bottom:1px;color:var(--accent2);font-size:.98rem;">\(V_T\) &middot; &#36;106.74</h3><p style="font-size:.78rem;">Curve discounts 0&ndash;30y; the tail is forced to WACC.</p></div>
+<div class="card" style="padding:8px 12px;margin-top:6px;border-left-color:var(--accent3);"><h3 style="margin-bottom:1px;color:var(--accent3);font-size:.98rem;">\(V_C\) &middot; &#36;105.02</h3><p style="font-size:.78rem;">Curve discounts 0&ndash;30y; the tail uses its own \(f_{30}\) = 5.86%.</p></div>
+<div class="card" style="padding:7px 12px;margin-top:6px;border-left-color:var(--text2);background:var(--surface2);"><h3 style="margin-bottom:1px;color:var(--text2);font-size:.92rem;">Market Price &middot; &#36;91.68</h3><p style="font-size:.76rem;">Unadjusted close on 2026-06-30. \(V_C\) vs market: +14.55%.</p></div>
 <p style="font-size:.72rem;color:var(--text3);margin-top:5px;">Shape effect \(V_T/V_F-1\) = -8.27%; long-rate effect \(V_C/V_T-1\) = -1.48%.</p>
 </div>
 <div>
@@ -388,7 +388,7 @@ D(t)=e^{-\pi t}\hat d(t)
 \mathrm{WACC}_{cc}=r_f+\underbrace{\left[w_e\beta\mathrm{ERP}+w_d(1-T)s_d-w_dT r_f\right]}_{\pi}
 \]</div>
 <p class="small"><strong>Why it makes sense:</strong> equity earns \(r_f+\beta\mathrm{ERP}\); debt costs \(r_f+s_d\) and receives the tax shield \(T\). The weights sum to one. The bracket is the spread \(\pi\) over the 10y zero, so \(r_f+\pi\) is WACC.</p>
-<div class="insight-box"><strong>CL result:</strong> \(\pi=1.2885\%\), \(\mathrm{WACC}_{cc}=5.7168\%\), annual equivalent \(e^{\mathrm{WACC}_{cc}}-1=5.8834\%\).</div></div>
+<div class="insight-box"><strong>CL result:</strong> \(\pi=1.2905\%\), \(\mathrm{WACC}_{cc}=5.7188\%\), annual equivalent \(e^{\mathrm{WACC}_{cc}}-1=5.8855\%\).</div></div>
 <div class="card"><h3>Inputs and CL Values</h3><table style="font-size:.72rem;"><tr><th>Symbol</th><th>Meaning</th><th>CL</th></tr>
 <tr><td>\(r_f\)</td><td>10y zero from QP</td><td>4.4283%</td></tr>
 <tr><td>\(w_e,w_d\)</td><td>market equity / book debt weights</td><td>89.58% / 10.42%</td></tr>
@@ -413,14 +413,14 @@ y^*:\quad V_F(y^*;g=2.5\%)=EV^{mkt}
 \]</div>
 <p class="small">\(g^*\) is solved with the curve and \(\pi\) fixed; \(y^*\) is the flat annual rate that reproduces the market EV at the registered \(g\). The growth guard requires \(g^*<f_{30}\).</p></div>
 <div class="card"><h3>CL Result</h3><table style="font-size:.76rem;">
-<tr><td>Price &times; diluted shares</td><td>&#36;90.64 &times; 811.1m</td></tr>
-<tr><td>Market equity</td><td>&#36;73.52bn</td></tr>
+<tr><td>Price &times; diluted shares</td><td>&#36;91.68 &times; 811.1m</td></tr>
+<tr><td>Market equity</td><td>&#36;74.36bn</td></tr>
 <tr><td>Net debt + minorities</td><td>&#36;7.58bn</td></tr>
-<tr><td>Target EV</td><td>&#36;81.10bn</td></tr>
-<tr><td><strong>Implied growth \(g^*\)</strong></td><td><strong>1.94%</strong> vs 2.50% assumed</td></tr>
-<tr><td><strong>Implied flat rate \(y^*\)</strong></td><td><strong>6.79%</strong> vs 5.883% WACC</td></tr>
-<tr><td>Model-equivalent \(y_{eff}\)</td><td>6.24% (not market-implied)</td></tr></table></div></div>
-<div class="insight-box"><strong>Interpretation:</strong> CL trades below the model value of &#36;105.09. Holding the curve and \(\pi\) fixed, the market price implies only 1.94% perpetual growth, 56 bp below the 2.5% assumption; equivalently, at 2.5% growth it implies a 6.79% flat rate, about 90 bp above WACC. This is a market-implied diagnostic, not a recommendation.</div>
+<tr><td>Target EV</td><td>&#36;81.94bn</td></tr>
+<tr><td><strong>Implied growth \(g^*\)</strong></td><td><strong>1.99%</strong> vs 2.50% assumed</td></tr>
+<tr><td><strong>Implied flat rate \(y^*\)</strong></td><td><strong>6.74%</strong> vs 5.886% WACC</td></tr>
+<tr><td>Model-equivalent \(y_{eff}\)</td><td>6.25% (not market-implied)</td></tr></table></div></div>
+<div class="insight-box"><strong>Interpretation:</strong> CL trades below the model value of &#36;105.02. Holding the curve and \(\pi\) fixed, the market price implies only 1.99% perpetual growth, 51 bp below the 2.5% assumption; equivalently, at 2.5% growth it implies a 6.74% flat rate, about 85 bp above WACC. This is a market-implied diagnostic, not a recommendation.</div>
 </div></div>
 <div class="slide"><div class="slide-inner">
 <p class="section-label" style="color:var(--accent);">E &middot; Backup</p>

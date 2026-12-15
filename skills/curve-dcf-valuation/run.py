@@ -43,6 +43,15 @@ def _pkg_version(name: str) -> str:
         return "unknown"
 
 
+def exit_code(checks: dict, failures) -> int:
+    """0 only when every check passed and every requested ticker was valued.
+
+    A run with some tickers computed and others failed is partial; it must not
+    exit 0, and checks.json carries status 'partial' with the failed tickers.
+    """
+    return 0 if checks.get("pass") and not failures else 1
+
+
 def fit_with(cfg: dict, anchors: list[dict], lam: float, tol: float = 1e-10):
     bill = cfg.get("bill", {})
     M = cfg["grid"]["M"]
@@ -113,12 +122,17 @@ def sensitivity(tickers, cfg, cu, date, offline, base_rows):
     anchors = cu["anchors"]["anchors"]
     for lam in (0.1, 1.0, 10.0):
         curve = fit_with(cfg, anchors, lam)
+        converged = bool(curve.info.get("converged", False))
+        kkt = float(curve.info.get("residual", float("nan")))
         for t in tickers:
             ci = core.company_inputs(t, cfg, date, curve, offline=offline)
             v = core.value_company(ci, curve, cfg)
             lam_rows.append({"ticker": t, "lambda": lam,
+                             "converged": converged, "kkt_residual": kkt,
                              "V_curve": float(v["per_share"]["V_curve"]),
                              "d_pct": float(v["per_share"]["V_curve"]) / base[t] - 1.0})
+    base_converged = bool(cu["curve"].info.get("converged", False))
+    base_kkt = float(cu["curve"].info.get("residual", float("nan")))
     for a in (5.0, 10.0, 15.0):
         z = z_at(cu["curve"], a)
         for t in tickers:
@@ -128,9 +142,10 @@ def sensitivity(tickers, cfg, cu, date, offline, base_rows):
             local["pi"]["pi"] = float(ci["wacc"]) - z
             v = core.value_company(local, cu["curve"], cfg)
             anchor_rows.append({"ticker": t, "anchor_years": a, "z_a": z,
-                                "pi": float(ci["wacc"]) - z,
-                                "V_curve": float(v["per_share"]["V_curve"]),
-                                "d_pct": float(v["per_share"]["V_curve"]) / base[t] - 1.0})
+                                 "pi": float(ci["wacc"]) - z,
+                                 "converged": base_converged, "kkt_residual": base_kkt,
+                                 "V_curve": float(v["per_share"]["V_curve"]),
+                                 "d_pct": float(v["per_share"]["V_curve"]) / base[t] - 1.0})
     return pd.DataFrame(lam_rows), pd.DataFrame(anchor_rows)
 
 
@@ -150,23 +165,35 @@ def bootstrap(tickers, cfg, cu, date, offline, base_rows, draws, seed=20261201):
     base = {r["ticker"]: r["V_curve"] for r in base_rows}
     base_ci = {t: core.company_inputs(t, cfg, date, cu["curve"], offline=offline) for t in tickers}
     vals = {t: [] for t in tickers}
+    failed_draws = 0
     for _ in range(draws):
         shift = changes[int(rng.integers(0, len(changes)))]
         pert = copy.deepcopy(anchors)
         for i, a in enumerate(pert):
             a["value"] = float(a["value"]) + float(shift[i])
         curve = fit_with(cfg, pert, float(cfg["qp"]["lambda"]))
+        if not curve.info.get("converged", False):
+            # A draw whose refit did not converge is not a valuation. Count it,
+            # leave it out of the percentiles, and report the count in the output.
+            failed_draws += 1
+            continue
         for t in tickers:
             ci = reprice_company(base_ci[t], curve, cfg)
             vals[t].append(float(core.value_company(ci, curve, cfg)["per_share"]["V_curve"]))
 
     rows = []
+    converged_draws = draws - failed_draws
     for t in tickers:
         s = np.asarray(vals[t])
-        q = np.percentile(s, [5, 50, 95])
-        rows.append({"ticker": t, "base": base[t], "p5": float(q[0]), "median": float(q[1]),
-                     "p95": float(q[2]),
-                     "p5_pct": float(q[0] / base[t] - 1), "p95_pct": float(q[2] / base[t] - 1)})
+        if len(s) == 0:
+            q = [np.nan, np.nan, np.nan]
+        else:
+            q = np.percentile(s, [5, 50, 95])
+        rows.append({"ticker": t, "base": base[t], "draws": draws,
+                     "converged_draws": converged_draws, "failed_draws": failed_draws,
+                     "p5": float(q[0]), "median": float(q[1]), "p95": float(q[2]),
+                     "p5_pct": float(q[0] / base[t] - 1) if len(s) else float("nan"),
+                     "p95_pct": float(q[2] / base[t] - 1) if len(s) else float("nan")})
     return pd.DataFrame(rows)
 
 
@@ -202,7 +229,7 @@ def main() -> int:
                     for a in cu["anchors"]["anchors"]],
     }
 
-    checks = run_checks(cu["curve"], rows, curve_info, cfg)
+    checks = run_checks(cu["curve"], rows, curve_info, cfg, failures=failures)
 
     pd.DataFrame(rows + failures).to_csv(out / "valuations.csv", index=False)
     (out / "curve_diagnostics.json").write_text(json.dumps(curve_info, indent=2), encoding="utf-8")
@@ -232,6 +259,8 @@ def main() -> int:
         "pyyaml": yaml.__version__,
         "yfinance": _pkg_version("yfinance"),
         "checks_pass": checks["pass"],
+        "status": checks["status"],
+        "failed_tickers": checks["failed_tickers"],
         "outputs": ["valuations.csv", "curve_diagnostics.json", "checks.json"],
     }
     (out / "run.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -244,8 +273,9 @@ def main() -> int:
     for f in failures:
         print(f"  {f['ticker']:>5}  FAILED  {f['error']}")
     print(f"  checks: {'PASS' if checks['pass'] else 'FAIL'} "
-          f"({len(checks['failed'])} failed)  {manifest['runtime_s']}s")
-    return 0 if checks["pass"] else 1
+          f"({len(checks['failed'])} failed)  status: {checks['status']}  "
+          f"{manifest['runtime_s']}s")
+    return exit_code(checks, failures)
 
 
 if __name__ == "__main__":

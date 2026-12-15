@@ -21,19 +21,33 @@ Built with the openJiuwen / JiuwenSwarm agent framework:
 ```bash
 cd skills/curve-dcf-valuation
 pip install -r requirements.txt
-python run.py --ticker PEP --date 2026-06-30 --out outputs/pep
+python run.py --ticker PEP --date 2026-06-30 --out ../../outputs/pep
 ```
 
 The first run fetches and caches FRED and Yahoo data (about 20 s); later runs take about 4 s.
 The command prints the value ladder and the check status, and writes four files into the
-output folder. Exit code is 0 only when every check passes.
+output folder. Exit code is 0 only when every check passes and every requested ticker was
+valued; a run with one failed ticker among several is marked `partial` and exits non-zero.
 
 Optional extras, off by default (the Skill instructs the agent to ask first):
 
 ```bash
-python run.py --ticker PEP --date 2026-06-30 --out outputs/pep --sensitivity    # ~3 s
-python run.py --ticker PEP --date 2026-06-30 --out outputs/pep --bootstrap 200  # ~2 min
+python run.py --ticker PEP --date 2026-06-30 --out ../../outputs/pep --sensitivity    # ~3 s
+python run.py --ticker PEP --date 2026-06-30 --out ../../outputs/pep --bootstrap 200  # ~2 min
 ```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests
+```
+
+Fourteen offline regression tests (no network, no real cache): the price is resolved for the
+requested valuation date even when the statement cache is older; a FRED holiday or partial
+row resolves to the last complete observation; the currency gate reads the statements'
+reporting currency; a good ticker plus a failed ticker is `partial` and exits non-zero; and
+sensitivity/bootstrap refits record convergence and leave failed draws out of the percentile.
 
 ## The method in four lines
 
@@ -49,7 +63,7 @@ Full formulas: [`skills/curve-dcf-valuation/references/method.md`](skills/curve-
 ## Fresh-case evidence
 
 Two companies outside the six-name study were valued from a clean copy of the package
-(no `data/` directory) with the tagged release, on 2026-12-14, both with `--sensitivity`:
+(no `data/` directory) with the tagged release, on 2026-12-15, both with `--sensitivity`:
 
 `outputs/fresh_case_PEP/`
 
@@ -61,7 +75,7 @@ Two companies outside the six-name study were valued from a clean copy of the pa
 | `pi`, `z10` | 1.203%, 4.428% |
 | `y_eff` | 6.152% |
 | Checks | PASS (0 failed), worst anchor residual 4.91 bp |
-| Runtime | 25.72 s, first run with download |
+| Runtime | 35.09 s, first run with download |
 
 `outputs/fresh_case_PG/`
 
@@ -73,7 +87,7 @@ Two companies outside the six-name study were valued from a clean copy of the pa
 | `pi`, `z10` | 1.528%, 4.428% |
 | `y_eff` | 6.504% |
 | Checks | PASS (0 failed), worst anchor residual 4.91 bp |
-| Runtime | 16.03 s, first run with download |
+| Runtime | 15.78 s, first run with download |
 
 `run.json` records the date, tickers, library versions and runtime; `checks.json` records
 each check with its measured value and tolerance. Both runs were made with `yfinance` 1.3.0,

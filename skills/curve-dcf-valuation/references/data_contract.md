@@ -5,7 +5,7 @@
 | Item | Requirement |
 |---|---|
 | Source | FRED constant-maturity series `DGS1MO DGS3MO DGS6MO DGS1 DGS2 DGS3 DGS5 DGS7 DGS10 DGS20 DGS30` |
-| As-of | all eleven on the same observation date, on or before the valuation date |
+| As-of | all eleven on the last **complete** observation date on or before the valuation date; rows with missing yields (holidays) are skipped |
 | Units | percent per annum; the loader converts to decimal |
 | Kinds | 1m/3m/6m are bill (zero-coupon) rows; 1y–30y are semi-annual par rows |
 
@@ -34,7 +34,9 @@ Rows are matched by a normalised label list, not one exact vendor string, so a v
 rename (`Total Revenue` → `Operating Revenue`) is a disclosed substitution rather than a
 crash. Statement columns are aligned by date, not by position.
 
-Metadata: `currency` must be USD, `price` is the last unadjusted close **at or before** the
+Metadata: the statements' reporting currency (`financial_currency`) must be USD. The trading
+`currency` alone is not enough: a USD-traded ADR can report its accounts in another currency.
+`price` is the last unadjusted close **at or before** the
 valuation date, and `price_asof` records which session that was.
 
 ## Market data

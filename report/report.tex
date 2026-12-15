@@ -17,7 +17,7 @@
 \title{\textbf{From One WACC to a Discount Curve}\\[0.3em]
 \large A curve-consistent DCF and a reusable valuation skill}
 \author{Yuen Yu Yung\\IEDA 4000H, HKUST, Fall 2026}
-\date{14 December 2026}
+\date{15 December 2026}
 
 \begin{document}
 \maketitle
@@ -29,7 +29,7 @@ Treasury anchors under monotonicity and convexity constraints, shifted to a corp
 by a spread calibrated so the curve meets WACC at ten years, and used to discount one FCFF
 forecast three ways. Across six consumer-staples companies the value ladder separates a
 shape effect of about $-8\%$ from a long-rate effect of about $-1.5\%$. A 500-draw
-bootstrap of historical curve moves puts the 5--95\% band at $\pm 2.3$ to $\pm 3.5\%$,
+bootstrap of historical curve moves puts the 5--95\% band at $\pm 1.9$ to $\pm 3.9\%$,
 against $-8\%$ to $+11\%$ for the choice of calibration maturity and under $0.7\%$ for the
 smoothing parameter. The procedure is packaged as a public Team Skill that runs end-to-end
 on a company it was never developed on.
@@ -129,12 +129,12 @@ that reproduces the market EV at the registered growth.
 \toprule
 Ticker & Price & $V_F$ & $V_T$ & $V_C$ & Premium & $y_{\text{eff}}$ & TV share \\
 \midrule
-CL & 90.64 & 117.29 & 106.81 & 105.09 & +15.94\% & 6.24\% & 69.0\% \\
-KO & 80.79 & 63.36 & 57.43 & 56.47 & -30.10\% & 6.28\% & 68.8\% \\
-KMB & 108.47 & 167.45 & 151.00 & 147.79 & +36.25\% & 5.84\% & 71.8\% \\
-MDLZ & 57.33 & 92.61 & 83.76 & 82.34 & +43.61\% & 6.30\% & 68.7\% \\
-HSY & 174.08 & 325.95 & 292.71 & 284.26 & +63.29\% & 5.26\% & 76.0\% \\
-CHD & 96.59 & 92.34 & 84.86 & 83.91 & -13.12\% & 6.92\% & 64.6\% \\
+CL & 91.68 & 117.21 & 106.74 & 105.02 & +14.55\% & 6.25\% & 69.0\% \\
+KO & 81.27 & 63.33 & 57.41 & 56.45 & -30.54\% & 6.28\% & 68.8\% \\
+KMB & 109.77 & 167.30 & 150.86 & 147.66 & +34.52\% & 5.84\% & 71.8\% \\
+MDLZ & 57.84 & 92.51 & 83.68 & 82.26 & +42.22\% & 6.30\% & 68.6\% \\
+HSY & 175.45 & 325.86 & 292.63 & 284.19 & +61.98\% & 5.27\% & 76.0\% \\
+CHD & 96.88 & 92.32 & 84.85 & 83.90 & -13.40\% & 6.92\% & 64.6\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -146,9 +146,9 @@ the per-share figures in Table~\ref{tab:ladder} the same two steps are 8.9\% and
 anchor repricing residual is 4.91 bp, at the 1-year par bond; every anchor from three
 years out reprices to better than 0.004 bp.
 
-The reverse DCF for CL uses a market EV of \$81.10 bn. Holding the curve and $\pi$ fixed,
-the price implies perpetual growth of 1.94\% against the registered 2.50\%, or
-equivalently a flat rate of 6.79\% against a 5.88\% annual-equivalent WACC. These are
+The reverse DCF for CL uses a market EV of \$81.94 bn. Holding the curve and $\pi$ fixed,
+the price implies perpetual growth of 1.99\% against the registered 2.50\%, or
+equivalently a flat rate of 6.74\% against a 5.89\% annual-equivalent WACC. These are
 market-implied diagnostics: they describe the price, not a recommendation.
 
 \begin{figure}[htbp]
@@ -171,11 +171,11 @@ spread, WACC$_{\text{cc}}$ continuous and WACC$_{\text{ann}}$ its annual equival
 \toprule
 Ticker & WACC$_{\text{cc}}$ (\%) & WACC$_{\text{ann}}$ (\%) & $\pi$ (\%) & $z_{10}$ (\%) \\
 \midrule
-CL & 5.717 & 5.88 & 1.288 & 4.428 \\
-KO & 5.752 & 5.92 & 1.324 & 4.428 \\
-KMB & 5.342 & 5.49 & 0.914 & 4.428 \\
-MDLZ & 5.768 & 5.94 & 1.340 & 4.428 \\
-HSY & 4.817 & 4.93 & 0.389 & 4.428 \\
+CL & 5.719 & 5.89 & 1.290 & 4.428 \\
+KO & 5.753 & 5.92 & 1.325 & 4.428 \\
+KMB & 5.345 & 5.49 & 0.916 & 4.428 \\
+MDLZ & 5.771 & 5.94 & 1.343 & 4.428 \\
+HSY & 4.818 & 4.94 & 0.389 & 4.428 \\
 CHD & 6.344 & 6.55 & 1.916 & 4.428 \\
 \bottomrule
 \end{tabular}
@@ -185,12 +185,12 @@ Table~\ref{tab:level} separates the two ingredients of the level. The fitted 10-
 the same 4.428\% for every name, so the whole cross-section of discount rates comes from
 $\pi$, which ranges from 0.39\% for HSY to 1.92\% for CHD.
 
-Table~\ref{tab:ladder} also shows how unevenly the model lands: HSY is 63.3\% above its
-price and KO 30.1\% below, a spread far wider than the curve effect (-9.63\% of
+Table~\ref{tab:ladder} also shows how unevenly the model lands: HSY is 62.0\% above its
+price and KO 30.5\% below, a spread far wider than the curve effect (-9.63\% of
 enterprise value from $V_F$ to $V_C$). That spread is not a curve result, because the curve
 shifts every name by roughly the same amount. The reverse DCF says where it comes from: the
-market price implies perpetual growth of 3.53\% for KO against 1.94\% for CL and
-0.88\% for HSY --- a spread of 2.66 percentage points, which is far wider than
+market price implies perpetual growth of 3.55\% for KO against 1.99\% for CL and
+0.91\% for HSY --- a spread of 2.64 percentage points, which is far wider than
 the whole curve refinement. The method disciplines the discount rate; it does not remove the
 assumption that dominates the answer.
 
@@ -208,8 +208,8 @@ corporate curve meets WACC at 5, 10 or 15 years.
 \toprule
 $\lambda$ & CL $V_C$ & All-six $\Delta$ \\
 \midrule
-0.1 & 105.44 & +0.23\% to +0.61\% \\
-10 & 105.06 & -0.06\% to -0.02\% \\
+0.1 & 105.37 & +0.23\% to +0.61\% \\
+10 & 104.99 & -0.06\% to -0.02\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -222,9 +222,9 @@ $\lambda$ & CL $V_C$ & All-six $\Delta$ \\
 \toprule
 Anchor & $z_a$ (\%) & $\pi$ (\%) & CL $V_C$ & $\Delta$ \\
 \midrule
-5 & 4.152 & 1.565 & 96.60 & -8.08\% \\
-10 & 4.428 & 1.288 & 105.09 & --- \\
-15 & 4.727 & 0.990 & 115.92 & +10.31\% \\
+5 & 4.152 & 1.567 & 96.55 & -8.07\% \\
+10 & 4.428 & 1.290 & 105.02 & --- \\
+15 & 4.727 & 0.992 & 115.84 & +10.30\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -243,12 +243,12 @@ below.
 \toprule
 Ticker & p5 & Median & p95 & p5 \% & p95 \% \\
 \midrule
-CL & 102.64 & 105.25 & 107.67 & -2.33\% & +2.46\% \\
-KO & 55.10 & 56.56 & 57.92 & -2.44\% & +2.56\% \\
-KMB & 143.60 & 148.04 & 152.18 & -2.84\% & +2.97\% \\
-MDLZ & 80.32 & 82.48 & 84.48 & -2.45\% & +2.60\% \\
-HSY & 274.57 & 285.01 & 294.14 & -3.41\% & +3.48\% \\
-CHD & 82.28 & 83.97 & 85.57 & -1.94\% & +1.98\% \\
+CL & 102.57 & 105.30 & 107.76 & -2.33\% & +2.60\% \\
+KO & 55.08 & 56.61 & 57.99 & -2.44\% & +2.72\% \\
+KMB & 143.61 & 148.20 & 152.22 & -2.75\% & +3.09\% \\
+MDLZ & 80.24 & 82.49 & 84.50 & -2.45\% & +2.72\% \\
+HSY & 274.70 & 285.30 & 295.30 & -3.34\% & +3.91\% \\
+CHD & 82.27 & 84.12 & 85.76 & -1.95\% & +2.22\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -266,9 +266,10 @@ CHD & 82.28 & 83.97 & 85.57 & -1.94\% & +1.98\% \\
 \end{figure}
 
 The bootstrap resamples one observed day's change vector, adds it to the anchors, refits the
-QP and revalues. 500 of 500 refits completed (497 converged); the
-extreme values for CL are \$99.97 on 2025-05-21 (10-year $+10$ bp) and
-\$110.12 on 2024-08-02. The band is consistent with a parallel shift: $+10$ bp
+QP and revalues. 500 of 500 refits completed (498 converged); the
+draws that did not converge are reported and excluded from the percentiles; the
+extreme values for CL are \$99.95 on 2025-04-10 (10-year $+10$ bp) and
+\$111.05 on 2024-11-25. The band is consistent with a parallel shift: $+10$ bp
 lowers CL by 2.9\%, and the 5th percentile corresponds to roughly an 8 bp adverse move
 against a 4.9 bp daily standard deviation at the 10-year point.
 
@@ -302,6 +303,7 @@ Check & Pass condition \\
 \texttt{curve\_monotone} & $d_m-d_{m+1}\ge 0$ at every month \\
 \texttt{curve\_convex} & second difference $\ge 0$ at every interior month \\
 \texttt{companies\_computed} & at least one ticker produced a valuation row \\
+\texttt{all\_tickers\_computed} & every requested ticker produced a row; a run with a failed ticker is \texttt{partial} \\
 \texttt{pi\_identity} & $|\pi-(\mathrm{WACC}-z_{10})|\le 10^{-9}$ \\
 \texttt{value\_positive} & finite, positive per-share value \\
 \texttt{y\_eff\_range} & $g<y_{\text{eff}}<50\%$ \\
@@ -309,6 +311,11 @@ Check & Pass condition \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+A ticker that raises is recorded as failed. If any ticker fails while others succeed the run is
+marked \texttt{partial}, the failure sets the exit code to 1, and the failed ticker cannot be
+carried to a PASS by the ones that worked. Sensitivity and bootstrap refits likewise record
+convergence per refit; a failed refit is reported and left out of the percentile.
 
 The checks do not establish that the inputs are correct, that FCFF is the right model for the
 business, or that the market price is wrong. They establish arithmetic and consistency, which
@@ -330,7 +337,7 @@ override rather than by taking the most recent period.
 \begin{table}[h]
 \centering
 \small
-\caption{Fresh cases run through the packaged skill from a clean copy on 14 December 2026.
+\caption{Fresh cases run through the packaged skill from a clean copy on 15 December 2026.
 Runtime includes downloads and the sensitivity grid.}
 \begin{tabular}{lrr}
 \toprule
@@ -343,7 +350,7 @@ $\pi$ & 1.203\% & 1.528\% \\
 $z_{10}$ & 4.428\% & 4.428\% \\
 $y_{\text{eff}}$ & 6.152\% & 6.504\% \\
 Checks & \multicolumn{2}{c}{PEP PASS, PG PASS; 0 failed in both} \\
-Runtime & 25.72 s & 16.03 s \\
+Runtime & 35.09 s & 15.78 s \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -377,7 +384,7 @@ function and reported a relative gap of zero.
 Keeping the roles apart produced two things a single script would not. The gate failure turned
 out to be a real defect rather than a network problem: the loader now resolves statement rows
 through a normalised label list, and the case was re-run from a clean copy with no cached data,
-where it passed all nine checks. And the independent recomputation is evidence the verifier
+where it passed all ten checks. And the independent recomputation is evidence the verifier
 could not have produced by running the same script a second time.
 
 \section{Limitations}
@@ -436,7 +443,7 @@ pip install -r requirements.txt
 python run.py --ticker PEP --date 2026-06-30 --out ../../outputs/pep --sensitivity
 \end{verbatim}
 
-{\footnotesize\raggedright \noindent Checks: \texttt{solver\_converged}, \texttt{repricing\_residual}, \texttt{curve\_monotone}, \texttt{curve\_convex}, \texttt{companies\_computed}, \texttt{PEP\_pi\_identity}, \texttt{PEP\_value\_positive}, \texttt{PEP\_y\_eff\_range}, \texttt{PEP\_growth\_below\_f30}.\par}
+{\footnotesize\raggedright \noindent Checks: \texttt{solver\_converged}, \texttt{repricing\_residual}, \texttt{curve\_monotone}, \texttt{curve\_convex}, \texttt{companies\_computed}, \texttt{all\_tickers\_computed}, \texttt{PEP\_pi\_identity}, \texttt{PEP\_value\_positive}, \texttt{PEP\_y\_eff\_range}, \texttt{PEP\_growth\_below\_f30}.\par}
 
 The six-company results in this report come from one frozen run on 2026-06-30; the packaged
 skill reproduces the procedure, not bit-identical numbers, because it fetches live data.

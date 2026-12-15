@@ -1,5 +1,7 @@
 {
   "pass": true,
+  "status": "ok",
+  "failed_tickers": [],
   "failed": [],
   "tolerance": {
     "max_residual_bp": 10.0,
@@ -26,6 +28,10 @@
     "companies_computed": {
       "pass": true,
       "detail": "1 computed"
+    },
+    "all_tickers_computed": {
+      "pass": true,
+      "detail": "1 computed, 0 failed"
     },
     "PEP_pi_identity": {
       "pass": true,
